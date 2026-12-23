@@ -1,0 +1,318 @@
+# NightSignal 海外一手深度信源注册表
+# 每条信源均标注默认归属板块（最终归属以 Pass 1 语义初筛为准）
+
+settings:
+  user_agent: "NightSignalBot/2.0 (+https://github.com/xc44564868-code/night-signal)"
+  timeout_seconds: 15
+  max_concurrency: 8
+  default_hours: 48
+  default_hn_hours: 48
+  default_github_days: 21
+
+rss_feeds:
+  # ==================== 技术深水区与大神实战 (engineering) ====================
+  - id: simon_willison
+    name: "Simon Willison's Weblog"
+    url: "https://simonwillison.net/atom/everything/"
+    category: engineering
+    enabled: true
+
+  - id: simon_willison_til
+    name: "Simon Willison's TIL"
+    url: "https://til.simonwillison.net/tils/feed.atom"
+    category: engineering
+    enabled: true
+
+  - id: latent_space
+    name: "Latent Space"
+    url: "https://www.latent.space/feed"
+    category: engineering
+    enabled: true
+
+  - id: lilian_weng
+    name: "Lil'Log (Lilian Weng)"
+    url: "https://lilianweng.github.io/index.xml"
+    category: engineering
+    enabled: true
+
+  - id: eugene_yan
+    name: "Eugene Yan"
+    url: "https://eugeneyan.com/rss/"
+    category: engineering
+    enabled: true
+
+  - id: chip_huyen
+    name: "Chip Huyen"
+    url: "https://huyenchip.com/feed.xml"
+    category: engineering
+    enabled: true
+
+  - id: armin_ronacher
+    name: "Armin Ronacher"
+    url: "https://lucumr.pocoo.org/feed.atom"
+    category: engineering
+    enabled: true
+
+  - id: drew_breunig
+    name: "Drew Breunig"
+    url: "https://www.dbreunig.com/feed.xml"
+    category: engineering
+    enabled: true
+
+  - id: hamel_husain
+    name: "Hamel Husain"
+    url: "https://hamel.dev/index.xml"
+    category: engineering
+    enabled: true
+
+  - id: mitchell_hashimoto
+    name: "Mitchell Hashimoto"
+    url: "https://mitchellh.com/feed.xml"
+    category: engineering
+    enabled: true
+
+  - id: geoffrey_huntley
+    name: "Geoffrey Huntley"
+    url: "https://ghuntley.com/rss/"
+    category: engineering
+    enabled: true
+
+  - id: sebastian_raschka
+    name: "Ahead of AI (Sebastian Raschka)"
+    url: "https://magazine.sebastianraschka.com/feed"
+    category: engineering
+    enabled: true
+
+  - id: julia_evans
+    name: "Julia Evans"
+    url: "https://jvns.ca/atom.xml"
+    category: engineering
+    enabled: true
+
+  - id: dan_luu
+    name: "Dan Luu"
+    url: "https://danluu.com/atom.xml"
+    category: engineering
+    enabled: true
+
+  - id: martin_fowler
+    name: "Martin Fowler"
+    url: "https://martinfowler.com/feed.atom"
+    category: engineering
+    enabled: true
+
+  - id: interconnects
+    name: "Interconnects (Nathan Lambert)"
+    url: "https://www.interconnects.ai/feed"
+    category: engineering
+    enabled: true
+
+  - id: pragmatic_engineer
+    name: "The Pragmatic Engineer"
+    url: "https://newsletter.pragmaticengineer.com/feed"
+    category: engineering
+    enabled: true
+
+  # ==================== AI 应用与高阶玩法 (playbooks) ====================
+  - id: ethan_mollick
+    name: "One Useful Thing (Ethan Mollick)"
+    url: "https://www.oneusefulthing.org/feed"
+    category: playbooks
+    enabled: true
+
+  - id: every_to
+    name: "Every"
+    url: "https://every.to/feeds/global.xml"
+    category: playbooks
+    enabled: true
+
+  - id: wonder_tools
+    name: "Wonder Tools"
+    url: "https://wondertools.substack.com/feed"
+    category: playbooks
+    enabled: true
+
+  - id: why_try_ai
+    name: "Why Try AI"
+    url: "https://www.whytryai.com/feed"
+    category: playbooks
+    enabled: true
+
+  - id: nates_newsletter
+    name: "Nate's Newsletter"
+    url: "https://natesnewsletter.substack.com/feed"
+    category: playbooks
+    enabled: true
+
+  # ==================== 爆款项目与创造价值/变现 (builders) ====================
+  - id: lennys_newsletter
+    name: "Lenny's Newsletter"
+    url: "https://www.lennysnewsletter.com/feed"
+    category: builders
+    enabled: true
+
+  - id: bens_bites
+    name: "Ben's Bites"
+    url: "https://www.bensbites.com/feed"
+    category: builders
+    enabled: true
+
+  - id: michael_lynch
+    name: "Michael Lynch"
+    url: "https://mtlynch.io/index.xml"
+    category: builders
+    enabled: true
+
+  - id: bits_about_money
+    name: "Bits about Money (Patrick McKenzie)"
+    url: "https://www.bitsaboutmoney.com/archive/rss/"
+    category: builders
+    enabled: true
+
+  - id: stratechery
+    name: "Stratechery (Ben Thompson)"
+    url: "https://stratechery.com/feed/"
+    category: builders
+    enabled: true
+
+  # ==================== 深度认知与思维模型 (cognition) ====================
+  - id: paul_graham
+    name: "Paul Graham Essays"
+    url: "https://raw.githubusercontent.com/Olshansk/rss-feeds/main/feeds/feed_paulgraham.xml"
+    category: cognition
+    enabled: true
+
+  - id: farnam_street
+    name: "Farnam Street"
+    url: "https://fs.blog/feed/"
+    category: cognition
+    enabled: true
+
+  - id: morgan_housel
+    name: "Collaborative Fund (Morgan Housel)"
+    url: "https://collabfund.com/feed.xml"
+    category: cognition
+    enabled: true
+
+  - id: henrik_karlsson
+    name: "Escaping Flatland (Henrik Karlsson)"
+    url: "https://www.henrikkarlsson.xyz/feed"
+    category: cognition
+    enabled: true
+
+  - id: derek_sivers
+    name: "Derek Sivers"
+    url: "https://sive.rs/en.atom"
+    category: cognition
+    enabled: true
+
+  - id: ness_labs
+    name: "Ness Labs"
+    url: "https://nesslabs.com/feed"
+    category: cognition
+    enabled: true
+
+  - id: astral_codex_ten
+    name: "Astral Codex Ten"
+    url: "https://www.astralcodexten.com/feed"
+    category: cognition
+    enabled: true
+
+  - id: dynomight
+    name: "Dynomight"
+    url: "https://dynomight.net/feed.xml"
+    category: cognition
+    enabled: true
+
+  - id: experimental_history
+    name: "Experimental History (Adam Mastroianni)"
+    url: "https://www.experimental-history.com/feed"
+    category: cognition
+    enabled: true
+
+  # 注：原 ribbonfarm.com/feed/ 实测 XML 标签损坏无法解析，已替换为以下实测活跃深度认知源
+  - id: construction_physics
+    name: "Construction Physics (Brian Potter)"
+    url: "https://www.construction-physics.com/feed"
+    category: cognition
+    enabled: true
+
+  - id: lesswrong_curated
+    name: "LessWrong Curated"
+    url: "https://www.lesswrong.com/feed.xml?view=curated-rss"
+    category: cognition
+    enabled: true
+
+  - id: kevin_kelly
+    name: "The Technium (Kevin Kelly)"
+    url: "https://kk.org/thetechnium/feed/"
+    category: cognition
+    enabled: true
+
+  - id: wait_but_why
+    name: "Wait But Why"
+    url: "https://waitbutwhy.com/feed"
+    category: cognition
+    enabled: true
+
+# ==================== 社区与开源爆款多通道采集 ====================
+hn_algolia:
+  enabled: true
+  top_stories:
+    min_points: 80
+    hits_per_page: 50
+  ai_targeted:
+    min_points: 35
+    min_comments: 12
+    hits_per_page: 25
+    queries:
+      - "Claude"
+      - "MCP"
+      - "Agent"
+      - "Prompt"
+      - "LLM"
+      - "Cursor"
+      - "Show HN AI"
+      - "Gemini"
+      - "Codex"
+      - "workflow automation"
+  max_comments_per_item: 10
+  min_comment_chars: 150
+  max_items_to_enrich: 60
+
+lobsters_json:
+  enabled: true
+  endpoints:
+    - "https://lobste.rs/t/ai.json"
+    - "https://lobste.rs/t/practices.json"
+    - "https://lobste.rs/hottest.json"
+  min_score: 12
+  max_comments_per_item: 8
+  min_comment_chars: 140
+  max_items_to_enrich: 25
+
+github_search:
+  enabled: true
+  min_stars: 90
+  per_query_limit: 12
+  max_total_repos: 25
+  queries:
+    - "(agent OR mcp OR claude OR codex) in:name,description,topics"
+    - "(prompt OR workflow OR skill OR cli) ai in:name,description,topics"
+    - "(llm OR automation) (tool OR app OR assistant) in:name,description,topics"
+
+# ==================== 可选插件槽位（默认关闭，规避免登录 403） ====================
+plugins:
+  reddit_oauth:
+    enabled: false
+    module: "scripts.plugins.reddit_oauth"
+    subreddits:
+      - "LocalLLaMA"
+      - "ClaudeAI"
+      - "MachineLearning"
+      - "SideProject"
+    min_score: 80
+  x_adapter:
+    enabled: false
+    module: "scripts.plugins.x_adapter"
+    lists: []

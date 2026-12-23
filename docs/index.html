@@ -1,0 +1,204 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="warm-ink" data-font="sans">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="color-scheme" content="dark">
+  <meta name="theme-color" content="#141312" id="meta-theme-color">
+  <meta name="description" content="NightSignal — 纯中文暗色护眼深度 AI 与认知慢读特刊">
+  <title>NightSignal · 暗色深度阅读特刊</title>
+  <link rel="icon" type="image/svg+xml" href="./icons/icon.svg">
+  <link rel="apple-touch-icon" href="./icons/icon-192.png">
+  <link rel="manifest" href="./manifest.webmanifest">
+  <script>
+    (function () {
+      try {
+        var raw = localStorage.getItem('ns_prefs');
+        var prefs = raw ? JSON.parse(raw) : {};
+        var theme = prefs.theme === 'deep-slate' ? 'deep-slate' : 'warm-ink';
+        var font = prefs.fontFamily === 'serif' ? 'serif' : 'sans';
+        var size = [16, 18, 20, 22].indexOf(Number(prefs.fontSize)) !== -1 ? Number(prefs.fontSize) : 18;
+        var lh = prefs.lineHeight === 2.05 ? 2.05 : 1.85;
+        var root = document.documentElement;
+        root.dataset.theme = theme;
+        root.dataset.font = font;
+        root.style.setProperty('--reader-font-size', size + 'px');
+        root.style.setProperty('--reader-line-height', String(lh));
+        var meta = document.getElementById('meta-theme-color');
+        if (meta) meta.setAttribute('content', theme === 'deep-slate' ? '#111317' : '#141312');
+      } catch (e) {}
+    })();
+  </script>
+  <link rel="stylesheet" href="./styles.css">
+</head>
+<body>
+  <!-- ==================== 目录视图 ==================== -->
+  <div id="directory-view" class="view-shell">
+    <header class="masthead">
+      <div class="masthead-top">
+        <div class="brand-block">
+          <img src="./icons/icon.svg" alt="" class="brand-mark" width="32" height="32">
+          <div>
+            <h1 class="brand-title">NightSignal</h1>
+            <p class="brand-subtitle">暗色深度 AI 与认知慢读特刊</p>
+          </div>
+        </div>
+        <div class="masthead-actions">
+          <label class="sr-only" for="issue-select">选择期次</label>
+          <select id="issue-select" class="issue-select" aria-label="选择期刊期次"></select>
+          <button id="dir-prefs-btn" class="icon-pill" type="button" aria-label="护眼排版与主题设置" title="护眼排版与主题">Aa</button>
+        </div>
+      </div>
+
+      <div class="issue-banner">
+        <div class="issue-meta-row">
+          <span id="issue-title-display" class="issue-title-text">正在载入特刊…</span>
+          <span id="issue-stats-text" class="issue-stats-text"></span>
+        </div>
+        <p id="editor-note" class="editor-note"></p>
+        <div class="issue-progress-track" aria-hidden="true">
+          <div id="issue-progress-fill" class="issue-progress-fill" style="width: 0%;"></div>
+        </div>
+      </div>
+
+      <nav id="filter-bar" class="filter-bar" aria-label="板块与阅读状态筛选">
+        <button class="filter-chip is-active" data-filter="all" type="button">全部</button>
+        <button class="filter-chip" data-filter="genre:essay" type="button">深度长文</button>
+        <button class="filter-chip" data-filter="genre:playbook" type="button">实战拆解</button>
+        <button class="filter-chip" data-filter="cat:playbooks" type="button">AI 应用与玩法</button>
+        <button class="filter-chip" data-filter="cat:builders" type="button">爆款项目与变现</button>
+        <button class="filter-chip" data-filter="cat:engineering" type="button">技术深水区</button>
+        <button class="filter-chip" data-filter="cat:cognition" type="button">深度认知</button>
+        <button class="filter-chip" data-filter="unread" type="button">未读</button>
+        <button class="filter-chip filter-chip-shelf" data-filter="shelf" type="button">★ 书架 <span id="shelf-count-badge" class="chip-count">0</span></button>
+      </nav>
+    </header>
+
+    <main id="article-list" class="article-list" aria-live="polite"></main>
+
+    <footer class="site-footer">
+      <p>NightSignal · 安静慢读，拒绝信息噪音 · 支持离线书架与 PWA 安装</p>
+      <p class="footer-shortcuts">快捷键：<code>J</code>/<code>K</code> 浏览目录 · <code>Enter</code> 进入阅读 · <code>S</code> 收藏书架 · <code>Esc</code> 返回</p>
+    </footer>
+  </div>
+
+  <!-- ==================== 沉浸书页阅读器视图 ==================== -->
+  <div id="reader-view" class="reader-view is-hidden" aria-hidden="true">
+    <header class="reader-topbar">
+      <div class="reader-topbar-inner">
+        <button id="reader-back-btn" class="reader-nav-btn" type="button" aria-label="返回期刊目录">
+          <span aria-hidden="true">←</span><span>目录</span>
+        </button>
+        <div id="reader-topbar-title" class="reader-topbar-title"></div>
+        <div class="reader-topbar-actions">
+          <button id="reader-prefs-btn" class="reader-action-btn" type="button" aria-label="护眼排版设置" title="护眼排版设置">Aa</button>
+          <button id="reader-bookmark-btn" class="reader-action-btn" type="button" aria-label="收藏到离线书架" title="收藏到离线书架 (S)">☆</button>
+          <a id="reader-origin-link" class="reader-action-btn reader-origin-link" href="#" target="_blank" rel="noopener noreferrer" title="打开英文原文">原文 ↗</a>
+        </div>
+      </div>
+      <div class="reader-progress-track" aria-hidden="true">
+        <div id="reader-progress-bar" class="reader-progress-bar"></div>
+      </div>
+    </header>
+
+    <div class="reader-layout">
+      <aside id="reader-toc-aside" class="reader-toc-aside" aria-label="本文章节目录">
+        <div class="toc-sticky">
+          <div class="toc-heading">章节导航</div>
+          <nav id="reader-toc-list" class="toc-list"></nav>
+        </div>
+      </aside>
+
+      <article id="reader-article" class="reader-bookpage">
+        <header class="article-header">
+          <div id="reader-kicker" class="article-kicker"></div>
+          <h1 id="reader-title" class="article-title"></h1>
+          <div id="reader-meta-line" class="article-meta-line"></div>
+          <blockquote id="reader-thesis" class="article-thesis"></blockquote>
+          <details id="mobile-toc-details" class="mobile-toc is-hidden">
+            <summary class="mobile-toc-summary">展开本文章节目录</summary>
+            <nav id="mobile-toc-list" class="toc-list"></nav>
+          </details>
+        </header>
+
+        <div id="reader-body" class="article-prose"></div>
+
+        <section id="reader-community-chamber" class="chamber chamber-community is-hidden">
+          <div class="chamber-label">海外老手实测交锋</div>
+          <div id="reader-community-body" class="chamber-prose"></div>
+          <div id="reader-discussion-links" class="discussion-links"></div>
+        </section>
+
+        <section id="reader-reflection-chamber" class="chamber chamber-reflection">
+          <div class="chamber-label">读后沉淀与行动启发</div>
+          <div id="reader-reflection-body" class="chamber-prose"></div>
+        </section>
+
+        <footer class="reader-footer-nav">
+          <button id="reader-complete-next-btn" class="complete-next-btn" type="button"></button>
+          <div class="reader-prev-next-row">
+            <button id="reader-prev-btn" class="ghost-nav-btn" type="button">← 上一篇</button>
+            <span class="reader-kbd-hint">快捷键：<code>Esc</code> 返回 · <code>S</code> 收藏 · <code>[</code> / <code>]</code> 切篇</span>
+            <button id="reader-next-btn" class="ghost-nav-btn" type="button">下一篇 →</button>
+          </div>
+        </footer>
+      </article>
+    </div>
+  </div>
+
+  <!-- ==================== Aa 护眼排版与书房控制舱 ==================== -->
+  <div id="prefs-backdrop" class="prefs-backdrop is-hidden"></div>
+  <aside id="prefs-panel" class="prefs-panel is-hidden" role="dialog" aria-label="护眼排版与书房设置">
+    <div class="prefs-header">
+      <span class="prefs-title">书房光学与排版</span>
+      <button id="prefs-close-btn" class="prefs-close-btn" type="button" aria-label="关闭设置">✕</button>
+    </div>
+
+    <div class="prefs-group">
+      <div class="prefs-label">暗色护眼主题</div>
+      <div class="prefs-seg">
+        <button class="seg-btn" data-pref-theme="warm-ink" type="button">暖墨书房</button>
+        <button class="seg-btn" data-pref-theme="deep-slate" type="button">深石板夜读</button>
+      </div>
+    </div>
+
+    <div class="prefs-group">
+      <div class="prefs-label">正文字号</div>
+      <div class="prefs-seg prefs-seg-4">
+        <button class="seg-btn" data-pref-size="16" type="button">16</button>
+        <button class="seg-btn" data-pref-size="18" type="button">18</button>
+        <button class="seg-btn" data-pref-size="20" type="button">20</button>
+        <button class="seg-btn" data-pref-size="22" type="button">22</button>
+      </div>
+    </div>
+
+    <div class="prefs-group">
+      <div class="prefs-label">段落呼吸行高</div>
+      <div class="prefs-seg">
+        <button class="seg-btn" data-pref-lh="1.85" type="button">1.85 舒展</button>
+        <button class="seg-btn" data-pref-lh="2.05" type="button">2.05 疏朗</button>
+      </div>
+    </div>
+
+    <div class="prefs-group">
+      <div class="prefs-label">阅读字体</div>
+      <div class="prefs-seg">
+        <button class="seg-btn" data-pref-font="sans" type="button">清晰无衬线</button>
+        <button class="seg-btn" data-pref-font="serif" type="button">人文宋刻衬线</button>
+      </div>
+    </div>
+
+    <div class="prefs-divider"></div>
+
+    <div class="prefs-utilities">
+      <button id="copy-taste-btn" class="utility-btn" type="button">复制 AI 品味校准摘要</button>
+      <button id="export-shelf-btn" class="utility-btn" type="button">导出离线书架 JSON 备份</button>
+    </div>
+  </aside>
+
+  <!-- 柔和微提示 -->
+  <div id="toast" class="toast is-hidden" role="status" aria-live="polite"></div>
+
+  <script type="module" src="./app.js"></script>
+</body>
+</html>

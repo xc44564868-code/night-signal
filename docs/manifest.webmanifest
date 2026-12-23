@@ -1,0 +1,31 @@
+{
+  "name": "NightSignal · 暗色深度阅读特刊",
+  "short_name": "NightSignal",
+  "description": "纯中文暗色护眼深度 AI 与认知慢读特刊",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#141312",
+  "theme_color": "#141312",
+  "lang": "zh-CN",
+  "icons": [
+    {
+      "src": "./icons/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    },
+    {
+      "src": "./icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "./icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}

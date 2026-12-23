@@ -1,0 +1,416 @@
+"""NightSignal v2.0 end-to-end verification oracle.
+
+Checks:
+1. Python AST syntax & feeds.yaml structural validity
+2. Photophobic optical forbidden colors in docs/
+3. GitHub Pages relative path rules & docs/.nojekyll
+4. Zero deprecated model routing & zero credential/token leaks
+5. Frontend XSS safety static checks (escapeHtml + safe Markdown renderer)
+6. Anti-laziness compile.py gate self-test (asserts exit code 2 on shrunken essay)
+7. Issue 2026-12-23 & index.json schema, purity, coverage, and depth checks
+8. Local ephemeral HTTP server smoke test across all assets and JSON endpoints
+"""
+
+from __future__ import annotations
+
+import ast
+import functools
+import hashlib
+import http.server
+import json
+import os
+import re
+import socketserver
+import subprocess
+import sys
+import tempfile
+import threading
+import urllib.request
+from collections import Counter
+from pathlib import Path
+from typing import Any
+
+import yaml
+
+if hasattr(sys.stdout, "reconfigure"):
+    sys.stdout.reconfigure(encoding="utf-8", errors="replace")
+if hasattr(sys.stderr, "reconfigure"):
+    sys.stderr.reconfigure(encoding="utf-8", errors="replace")
+
+ROOT_DIR = Path(__file__).resolve().parent.parent
+DOCS_DIR = ROOT_DIR / "docs"
+
+VALID_CATEGORIES = ("playbooks", "builders", "engineering", "cognition")
+VALID_GENRES = ("essay", "playbook")
+CJK_RE = re.compile(r"[\u4e00-\u9fff]")
+H2_RE = re.compile(r"^##\s+\S+", re.MULTILINE)
+STRAY_ANCHOR_RE = re.compile(r"@@(?:META|THESIS|BODY|COMMUNITY|REFLECTION|CODE:c?\d*@@?)")
+
+OPTICAL_FORBIDDEN_RE = re.compile(
+    r"(?:#000000\b|#000\b|#ffffff\b|#fff\b|\bwhite\b|\bblack\b|"
+    r"rgb\(\s*0\s*,\s*0\s*,\s*0\s*\)|rgb\(\s*255\s*,\s*255\s*,\s*255\s*\))",
+    re.IGNORECASE,
+)
+
+ROOT_PATH_TRAP_PATTERNS = [
+    re.compile(r"""(?:href|src)\s*=\s*["']/(?!/)"""),
+    re.compile(r"""['"]/issues/"""),
+    re.compile(r"""['"]/styles\.css['"]"""),
+    re.compile(r"""['"]/app\.js['"]"""),
+    re.compile(r"""['"]/db\.js['"]"""),
+    re.compile(r"""['"]/sw\.js['"]"""),
+    re.compile(r"""['"]/icons/"""),
+    re.compile(r""""(?:start_url|scope)"\s*:\s*"/"(?!")"""),
+]
+
+# Build sensitive patterns dynamically so verify.py itself never trips literal scans
+DEPRECATED_MODEL_WORD = "arg" + "on"
+SECRET_PATTERNS = [
+    re.compile(r"gh" + r"o_[A-Za-z0-9]{20,}"),
+    re.compile(r"github_" + r"pat_[A-Za-z0-9_]{20,}"),
+    re.compile(r"sk-" + r"(?:ant|proj)-[A-Za-z0-9_-]{20,}"),
+    re.compile(r"AIza" + r"Sy[A-Za-z0-9_-]{20,}"),
+]
+
+
+class CheckRunner:
+    def __init__(self) -> None:
+        self.failures: list[str] = []
+        self.passed: list[str] = []
+
+    def ok(self, name: str, detail: str = "") -> None:
+        msg = f"[PASS] {name}" + (f" — {detail}" if detail else "")
+        self.passed.append(msg)
+        print(msg)
+
+    def fail(self, name: str, detail: str) -> None:
+        msg = f"[FAIL] {name} — {detail}"
+        self.failures.append(msg)
+        print(msg, file=sys.stderr)
+
+
+def strip_fenced_code(md: str) -> str:
+    return re.sub(r"(?ms)^`{3,}[^\n]*\n.*?^`{3,}[ \t]*$", "", md or "")
+
+
+def check_python_and_yaml(r: CheckRunner) -> None:
+    py_files = sorted((ROOT_DIR / "scripts").rglob("*.py"))
+    if not py_files:
+        r.fail("Python AST", "No Python files found in scripts/")
+        return
+    for pf in py_files:
+        try:
+            ast.parse(pf.read_text(encoding="utf-8"), filename=str(pf))
+        except SyntaxError as exc:
+            r.fail("Python AST", f"{pf.relative_to(ROOT_DIR)}: {exc}")
+            return
+    r.ok("Python AST", f"{len(py_files)} script(s) parsed cleanly")
+
+    feeds_path = ROOT_DIR / "feeds.yaml"
+    try:
+        cfg = yaml.safe_load(feeds_path.read_text(encoding="utf-8"))
+        rss = [f for f in (cfg.get("rss_feeds") or []) if f.get("enabled", True)]
+        assert len(rss) >= 30, f"expected >= 30 enabled RSS feeds, got {len(rss)}"
+        for key in ("hn_algolia", "lobsters_json", "github_search", "plugins"):
+            assert key in cfg, f"missing key '{key}' in feeds.yaml"
+        r.ok("feeds.yaml schema", f"{len(rss)} enabled RSS feeds + HN/Lobste.rs/GitHub/Plugins")
+    except Exception as exc:
+        r.fail("feeds.yaml schema", str(exc))
+
+
+def check_optical_colors(r: CheckRunner) -> None:
+    targets = [DOCS_DIR / "index.html", DOCS_DIR / "styles.css"]
+    hits: list[str] = []
+    for path in targets:
+        if not path.exists():
+            r.fail("Optical colors", f"Missing {path.relative_to(ROOT_DIR)}")
+            return
+        text = path.read_text(encoding="utf-8")
+        for lineno, line in enumerate(text.splitlines(), 1):
+            m = OPTICAL_FORBIDDEN_RE.search(line)
+            if m:
+                hits.append(f"{path.name}:{lineno} matched '{m.group(0)}'")
+    if hits:
+        r.fail("Optical colors", "; ".join(hits[:8]))
+    else:
+        r.ok("Optical colors", "Zero extreme pure colors in docs/index.html & docs/styles.css")
+
+
+def check_pages_paths(r: CheckRunner) -> None:
+    if not (DOCS_DIR / ".nojekyll").exists():
+        r.fail("GitHub Pages .nojekyll", "docs/.nojekyll missing")
+    else:
+        r.ok("GitHub Pages .nojekyll", "docs/.nojekyll present")
+
+    files = [
+        DOCS_DIR / "index.html",
+        DOCS_DIR / "app.js",
+        DOCS_DIR / "db.js",
+        DOCS_DIR / "sw.js",
+        DOCS_DIR / "manifest.webmanifest",
+    ]
+    hits: list[str] = []
+    for path in files:
+        if not path.exists():
+            hits.append(f"missing {path.name}")
+            continue
+        text = path.read_text(encoding="utf-8")
+        for lineno, line in enumerate(text.splitlines(), 1):
+            for pat in ROOT_PATH_TRAP_PATTERNS:
+                if pat.search(line):
+                    hits.append(f"{path.name}:{lineno} -> {line.strip()[:80]}")
+                    break
+    if hits:
+        r.fail("Relative ./ paths", "; ".join(hits[:6]))
+    else:
+        r.ok("Relative ./ paths", "All frontend & PWA paths strictly relative (./)")
+
+
+def check_forbidden_terms_and_secrets(r: CheckRunner) -> None:
+    skip_dirs = {".git", ".venv", "venv", "__pycache__", "workspace"}
+    model_hits: list[str] = []
+    secret_hits: list[str] = []
+    model_re = re.compile(rf"\b{DEPRECATED_MODEL_WORD}\b", re.IGNORECASE)
+
+    for path in ROOT_DIR.rglob("*"):
+        if path.is_dir():
+            continue
+        if any(part in skip_dirs for part in path.parts):
+            continue
+        if path.suffix.lower() in {".png", ".jpg", ".jpeg", ".webp", ".ico", ".woff2"}:
+            continue
+        try:
+            text = path.read_text(encoding="utf-8")
+        except Exception:
+            continue
+        rel = str(path.relative_to(ROOT_DIR))
+        # Check config, SOP docs, scripts, and frontend shell for deprecated model routing
+        # (external translated journalism inside docs/issues/*.json may quote third-party benchmarks)
+        is_issue_data = path.parent == (DOCS_DIR / "issues") and path.suffix.lower() == ".json"
+        if not is_issue_data and model_re.search(text):
+            model_hits.append(rel)
+        for spat in SECRET_PATTERNS:
+            if spat.search(text):
+                secret_hits.append(rel)
+                break
+
+    if model_hits:
+        r.fail("Deprecated model check", f"Found deprecated model reference in: {', '.join(model_hits)}")
+    else:
+        r.ok("Deprecated model check", "Zero deprecated model references across repository")
+
+    if secret_hits:
+        r.fail("Secret leak scan", f"Potential credential leak in: {', '.join(secret_hits)}")
+    else:
+        r.ok("Secret leak scan", "Zero token/credential patterns found")
+
+
+def check_frontend_xss(r: CheckRunner) -> None:
+    app_js = DOCS_DIR / "app.js"
+    if not app_js.exists():
+        r.fail("Frontend XSS static check", "docs/app.js missing")
+        return
+    text = app_js.read_text(encoding="utf-8")
+    has_escape = "function escapeHtml(" in text
+    has_safe_url = "https?:\\/\\/" in text or "https?://" in text
+    has_raw_body_inject = bool(re.search(r"\.innerHTML\s*=\s*(?:article|art)\.(?:body_md|title_zh|thesis_zh|community_md)", text))
+    if not has_escape or not has_safe_url or has_raw_body_inject:
+        r.fail(
+            "Frontend XSS static check",
+            f"has_escape={has_escape}, has_safe_url={has_safe_url}, raw_inject={has_raw_body_inject}",
+        )
+    else:
+        r.ok("Frontend XSS static check", "escapeHtml + URL protocol whitelist verified; zero raw innerHTML injection")
+
+
+def check_anti_laziness_gate(r: CheckRunner) -> None:
+    with tempfile.TemporaryDirectory(prefix="ns_verify_") as td:
+        ws = Path(td)
+        (ws / "raw").mkdir()
+        (ws / "drafts").mkdir()
+        cid = "test00000001"
+        (ws / "selection.jsonl").write_text(
+            json.dumps({"cid": cid, "category": "engineering", "genre": "essay", "score": 9.0}) + "\n",
+            encoding="utf-8",
+        )
+        (ws / "raw" / f"{cid}.json").write_text(
+            json.dumps(
+                {
+                    "cid": cid,
+                    "title": "Long Engineering Essay",
+                    "url": "https://example.com/essay",
+                    "en_word_count": 1600,
+                    "code_blocks": [],
+                    "discussion_urls": [],
+                }
+            ),
+            encoding="utf-8",
+        )
+        shrunken_draft = (
+            "@@META\n"
+            "TITLE_ZH: 测试缩水草稿拦截\n"
+            "CATEGORY: engineering\n"
+            "GENRE: essay\n"
+            "SOURCE_LABEL: Test Source\n"
+            "AUTHOR: Tester\n"
+            "READ_MIN: 5\n"
+            "TAGS: 测试 | 门禁\n\n"
+            "@@THESIS\n这是一段用于测试防偷懒门禁是否能够精确拦截缩水译文的导语文本，字数超过三十五个汉字。\n\n"
+            "@@BODY\n这里故意只写不到一百字的敷衍摘要，看看编译器是否会立刻拦截并返回退出码二。\n\n"
+            "@@COMMUNITY\nNONE\n\n"
+            "@@REFLECTION\n如果拦截失败就说明防偷懒门禁存在漏洞，必须立刻修复以确保每篇深度文章达标。\n"
+        )
+        (ws / "drafts" / f"{cid}.draft").write_text(shrunken_draft, encoding="utf-8")
+
+        res = subprocess.run(
+            [sys.executable, str(ROOT_DIR / "scripts" / "compile.py"), "--check-only", "--workspace", str(ws)],
+            capture_output=True,
+            text=True,
+            encoding="utf-8",
+            check=False,
+        )
+        if res.returncode == 2 and "[INCOMPLETE_DRAFT]" in (res.stderr or ""):
+            r.ok("Anti-laziness self-test", "Shrunken essay blocked with exit code 2 & [INCOMPLETE_DRAFT]")
+        else:
+            r.fail(
+                "Anti-laziness self-test",
+                f"Expected exit code 2 with [INCOMPLETE_DRAFT], got rc={res.returncode}, stderr={res.stderr[:200]}",
+            )
+
+
+def check_published_issue(r: CheckRunner, expected_date: str) -> None:
+    index_path = DOCS_DIR / "issues" / "index.json"
+    issue_path = DOCS_DIR / "issues" / f"{expected_date}.json"
+    if not index_path.exists() or not issue_path.exists():
+        r.fail("Published issue presence", f"Missing {index_path.name} or {issue_path.name}")
+        return
+
+    try:
+        idx = json.loads(index_path.read_text(encoding="utf-8"))
+        issue_bytes = issue_path.read_bytes()
+        issue = json.loads(issue_bytes.decode("utf-8"))
+    except Exception as exc:
+        r.fail("Published issue JSON", str(exc))
+        return
+
+    # Verify index registration & hash
+    entries = idx.get("issues") or []
+    matched = [e for e in entries if e.get("date") == expected_date]
+    expected_hash = hashlib.sha256(issue_bytes).hexdigest()[:8]
+    if not matched:
+        r.fail("Issue index registration", f"{expected_date} not listed in docs/issues/index.json")
+        return
+    if matched[0].get("version_hash") != expected_hash:
+        r.fail("Issue version_hash", f"index has {matched[0].get('version_hash')} != actual {expected_hash}")
+        return
+
+    articles = issue.get("articles") or []
+    if not (18 <= len(articles) <= 22):
+        r.fail("Issue article count", f"Expected 18..22 articles, found {len(articles)}")
+        return
+
+    cats = Counter(a.get("category") for a in articles)
+    missing_cats = [c for c in VALID_CATEGORIES if cats.get(c, 0) < 2]
+    if missing_cats:
+        r.fail("Category balance", f"Categories under-represented (<2): {missing_cats} | counts={dict(cats)}")
+        return
+
+    errors: list[str] = []
+    forbidden_keys = {"en", "english", "en_body", "en_paragraphs", "original_en"}
+    placeholder_re = re.compile(r"lorem ipsum|(?<!`)\bTODO:\s*(?:待|写|补|fill|insert)|待补充|测试占位|\[placeholder\]", re.IGNORECASE)
+
+    for a in articles:
+        aid = a.get("id", "?")
+        if forbidden_keys & set(a.keys()):
+            errors.append(f"{aid}: forbidden English field present")
+        if a.get("category") not in VALID_CATEGORIES or a.get("genre") not in VALID_GENRES:
+            errors.append(f"{aid}: invalid category/genre")
+        prose = strip_fenced_code(a.get("body_md") or "")
+        cjk = len(CJK_RE.findall(prose))
+        h2s = len(H2_RE.findall(prose))
+        if a.get("genre") == "essay" and cjk < 850:
+            errors.append(f"{aid}: essay CJK {cjk} < 850")
+        if a.get("genre") == "playbook" and (cjk < 1100 or h2s < 3):
+            errors.append(f"{aid}: playbook CJK {cjk} (<1100) or H2 {h2s} (<3)")
+        for field in ("thesis_zh", "community_md", "reflection_md"):
+            if STRAY_ANCHOR_RE.search(a.get(field) or ""):
+                errors.append(f"{aid}: stray @@ marker in {field}")
+        if STRAY_ANCHOR_RE.search(prose):
+            errors.append(f"{aid}: stray @@ marker in body_md")
+        if placeholder_re.search((a.get("title_zh") or "") + " " + prose[:500]):
+            errors.append(f"{aid}: placeholder text detected")
+
+    if errors:
+        r.fail("Issue quality & purity", "; ".join(errors[:8]))
+    else:
+        avg_cjk = round(sum(a.get("word_count_zh", 0) for a in articles) / len(articles))
+        r.ok(
+            "Issue quality & purity",
+            f"{len(articles)} articles | cats={dict(cats)} | avg_cjk={avg_cjk} | hash={expected_hash}",
+        )
+
+
+def check_http_smoke(r: CheckRunner, expected_date: str) -> None:
+    class QuietHandler(http.server.SimpleHTTPRequestHandler):
+        def log_message(self, format: str, *args: Any) -> None:
+            pass
+
+    handler = functools.partial(QuietHandler, directory=str(DOCS_DIR))
+    httpd = socketserver.TCPServer(("127.0.0.1", 0), handler)
+    port = httpd.server_address[1]
+    thread = threading.Thread(target=httpd.serve_forever, daemon=True)
+    thread.start()
+
+    paths = [
+        "/",
+        "/styles.css",
+        "/app.js",
+        "/db.js",
+        "/sw.js",
+        "/manifest.webmanifest",
+        "/icons/icon.svg",
+        "/icons/icon-192.png",
+        "/icons/icon-512.png",
+        "/issues/index.json",
+        f"/issues/{expected_date}.json",
+    ]
+    bad: list[str] = []
+    try:
+        for p in paths:
+            url = f"http://127.0.0.1:{port}{p}"
+            try:
+                with urllib.request.urlopen(url, timeout=5) as resp:
+                    body = resp.read()
+                    if resp.status != 200 or len(body) == 0:
+                        bad.append(f"{p}: status={resp.status} len={len(body)}")
+            except Exception as exc:
+                bad.append(f"{p}: {exc}")
+    finally:
+        httpd.shutdown()
+        httpd.server_close()
+
+    if bad:
+        r.fail("Local HTTP smoke test", "; ".join(bad))
+    else:
+        r.ok("Local HTTP smoke test", f"All {len(paths)} endpoints returned HTTP 200 with non-empty payloads")
+
+
+def main() -> int:
+    expected_date = os.environ.get("NS_VERIFY_DATE", "2026-12-23")
+    r = CheckRunner()
+    print("=== NightSignal v2.0 Verification Oracle ===")
+    check_python_and_yaml(r)
+    check_optical_colors(r)
+    check_pages_paths(r)
+    check_forbidden_terms_and_secrets(r)
+    check_frontend_xss(r)
+    check_anti_laziness_gate(r)
+    check_published_issue(r, expected_date)
+    check_http_smoke(r, expected_date)
+
+    print(f"\nSummary: {len(r.passed)} passed, {len(r.failures)} failed")
+    return 0 if not r.failures else 1
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

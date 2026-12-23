@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="NightSignal">
+  <rect width="512" height="512" rx="108" fill="#141312"/>
+  <rect x="28" y="28" width="456" height="456" rx="88" fill="#1B1A18" stroke="#C4955A" stroke-opacity="0.24" stroke-width="4"/>
+  <!-- Quiet geometric crescent & signal arc -->
+  <path d="M276 122a132 132 0 1 0 110 205 104 104 0 1 1-110-205z" fill="#C4955A"/>
+  <path d="M312 162a78 78 0 0 1 58 58" fill="none" stroke="#E3DCCB" stroke-width="14" stroke-linecap="round" stroke-opacity="0.88"/>
+  <path d="M324 114a124 124 0 0 1 92 92" fill="none" stroke="#7E9C82" stroke-width="10" stroke-linecap="round" stroke-opacity="0.72"/>
+  <circle cx="294" cy="216" r="10" fill="#E3DCCB"/>
+</svg>

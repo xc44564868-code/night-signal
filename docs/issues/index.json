@@ -1,0 +1,25 @@
+{
+  "updated_at": "2026-12-23 16:45:23",
+  "latest": "2026-12-23",
+  "issues": [
+    {
+      "date": "2026-12-23",
+      "file": "2026-12-23.json",
+      "issue_title": "NightSignal 第 01 期 · 2026-12-23",
+      "editor_note": "当模型越来越善于在夜间替我们写代码、剪视频、甚至挤爆开源项目的安全收件箱，真正稀缺的反倒不再是产出速度，而是清醒的判断与耐心的手艺。本期二十篇长文从“睡后工作流”与轻量化开源工具出发，穿行于跑分祛魅、Agent 供应链隐忧与一位全盲程序员的听觉代码世界，最后回到无聊、低效率与主动阅读的安静角落——愿你在暗色书房里慢下来，读完几篇值得合上屏幕再想五分钟的东西。",
+      "article_count": 20,
+      "total_read_min": 272,
+      "category_counts": {
+        "playbooks": 5,
+        "builders": 5,
+        "engineering": 5,
+        "cognition": 5
+      },
+      "genre_counts": {
+        "essay": 15,
+        "playbook": 5
+      },
+      "version_hash": "a6da8615"
+    }
+  ]
+}
