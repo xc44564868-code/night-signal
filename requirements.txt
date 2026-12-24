@@ -4,3 +4,4 @@ trafilatura>=1.12
 beautifulsoup4>=4.12
 lxml>=5.2
 pyyaml>=6.0
+pillow>=10.0

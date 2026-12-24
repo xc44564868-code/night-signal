@@ -1,7 +1,26 @@
 {
-  "updated_at": "2026-12-23 16:45:23",
-  "latest": "2026-12-23",
+  "updated_at": "2026-12-24 15:36:22",
+  "latest": "2026-12-24",
   "issues": [
+    {
+      "date": "2026-12-24",
+      "file": "2026-12-24.json",
+      "issue_title": "NightSignal 第 02 期 · 2026-12-24",
+      "editor_note": "当造一个软件变得轻如对话，真正拉开距离的，早已不是谁更早追逐新模型，而是谁先想清自己想留下什么、守住哪些边界。本期三十篇深读从个人 DAW 与纯代码动画出发，穿过挂载 MCP 的开源造物，潜入软件奇点、评测冰山、理论猜想被推翻与 Agent 写诗的深水区，最终落回替代弹性、步调层与程序化谦逊——愿你在暗色书房里沉心慢读。",
+      "article_count": 30,
+      "total_read_min": 319,
+      "category_counts": {
+        "playbooks": 7,
+        "builders": 8,
+        "engineering": 8,
+        "cognition": 7
+      },
+      "genre_counts": {
+        "essay": 22,
+        "playbook": 8
+      },
+      "version_hash": "03ed6a25"
+    },
     {
       "date": "2026-12-23",
       "file": "2026-12-23.json",

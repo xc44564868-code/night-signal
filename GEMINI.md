@@ -1,6 +1,6 @@
 # NightSignal 编辑部与日常运行 SOP
 
-NightSignal 是一份**纯中文、暗色护眼、面向安静慢读与深度思考的 AI 与认知特刊**。它不是推特式快刷资讯流，也不是三句话摘要雷达；每一期精选 **18～22 篇（目标约 20 篇）** 海外一手高质量长文、实战项目与深度讨论，编译为母语级流畅中文全文，供读者在不刺眼的暗色书房界面中沉心精读。
+NightSignal 是一份**纯中文、暗色护眼、面向安静慢读与深度思考的 AI 与认知特刊**。它不是推特式快刷资讯流，也不是三句话摘要雷达；每一期精选 **28～32 篇（目标 30 篇）** 海外一手高质量长文、实战项目与深度讨论，编译为母语级流畅中文全文，供读者在不刺眼的暗色书房界面中沉心精读。
 
 ---
 
@@ -30,8 +30,8 @@ NightSignal 是一份**纯中文、暗色护眼、面向安静慢读与深度思
 
 ## 三、模型分工（固定日常主力组合）
 
-- **Pass 1 · 语义初筛**：使用 **`Gemini Helium (High)`**，读取 `taste_profile.md` 与 `data/workspace/manifest.jsonl`，严选 **18～22 篇（目标约 20 篇）** 写入 `data/workspace/selection.jsonl`。
-- **Pass 2 · 深度纯中文编译**：将入选篇目按 **每批 2～3 篇** 拆分为多个并发子代理，统一使用 **`Gemini Neon (High)`** 在独立干净上下文中读取各自负责的 `data/workspace/raw/{cid}.json`，输出纯文本行锚定草稿 `data/workspace/drafts/{cid}.draft`。切忌在单一长上下文中串行写完 20 篇，以免后半程疲劳缩水。
+- **Pass 1 · 语义初筛**：使用 **`Gemini Helium (High)`**，读取 `taste_profile.md` 与 `data/workspace/manifest.jsonl`，严选 **28～32 篇（目标 30 篇）** 写入 `data/workspace/selection.jsonl`。
+- **Pass 2 · 深度纯中文编译**：将入选篇目按 **每批 2～3 篇** 拆分为多个并发子代理，统一使用 **`Gemini Neon (High)`** 在独立干净上下文中读取各自负责的 `data/workspace/raw/{cid}.json`，输出纯文本行锚定草稿 `data/workspace/drafts/{cid}.draft`。切忌在单一长上下文中串行写完 30 篇，以免后半程疲劳缩水。
 
 ---
 
@@ -55,8 +55,8 @@ NightSignal 是一份**纯中文、暗色护眼、面向安静慢读与深度思
 {"cid":"...","category":"engineering","genre":"essay","score":9.4,"focus":"重点深挖作者的实测边界与 HN 评论中的工程反例"}
 ```
 要求：
-- 总数控制在 **18～22 篇**；
-- `playbooks` / `builders` / `engineering` / `cognition` 四大板块均衡覆盖；
+- 总数控制在 **28～32 篇（默认目标 30 篇）**；
+- `playbooks` / `builders` / `engineering` / `cognition` 四大板块均衡覆盖（每板块约 7～8 篇）；
 - `genre` 仅允许 `essay`（深度长文完整精译）或 `playbook`（爆款项目/实战讨论深度拆解）。
 
 ### 第 4 步：Pass 2 并发深度纯中文编译（Gemini Neon (High)）

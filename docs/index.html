@@ -46,6 +46,7 @@
         <div class="masthead-actions">
           <label class="sr-only" for="issue-select">选择期次</label>
           <select id="issue-select" class="issue-select" aria-label="选择期刊期次"></select>
+          <a id="export-epub-link" class="epub-export-btn" href="./epub/night-signal-2026-12-24.epub" download="NightSignal-2026-12-24.epub" title="导出本期 EPUB（可导入微信读书）" aria-label="导出本期 EPUB（可导入微信读书）">导出 EPUB</a>
           <button id="dir-prefs-btn" class="icon-pill" type="button" aria-label="护眼排版与主题设置" title="护眼排版与主题">Aa</button>
         </div>
       </div>
@@ -135,7 +136,10 @@
         </section>
 
         <footer class="reader-footer-nav">
-          <button id="reader-complete-next-btn" class="complete-next-btn" type="button"></button>
+          <div class="reader-footer-actions">
+            <button id="reader-complete-return-btn" class="complete-return-btn" type="button">✓ 看完并返回目录</button>
+            <button id="reader-complete-next-btn" class="complete-next-btn" type="button"></button>
+          </div>
           <div class="reader-prev-next-row">
             <button id="reader-prev-btn" class="ghost-nav-btn" type="button">← 上一篇</button>
             <span class="reader-kbd-hint">快捷键：<code>Esc</code> 返回 · <code>S</code> 收藏 · <code>[</code> / <code>]</code> 切篇</span>

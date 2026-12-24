@@ -459,8 +459,19 @@ def main() -> int:
     atomic_write_json(state_path, seen_index)
     bump_sw_version(docs_dir, args.date, version_hash)
 
+    # Auto-generate WeRead-compatible EPUB for this issue
+    try:
+        from build_epub import build_epub_for_issue
+    except ImportError:
+        sys.path.insert(0, str(Path(__file__).resolve().parent))
+        from build_epub import build_epub_for_issue
+
+    epub_path = docs_dir / "epub" / f"night-signal-{args.date}.epub"
+    epub_info = build_epub_for_issue(issue_path, epub_path)
+
     print(f"\n=== NightSignal Issue Compiled Successfully ===")
     print(f"Issue file     : {issue_path} (hash={version_hash})")
+    print(f"EPUB file      : {epub_path} ({epub_info['chapters']} chapters, {epub_info['size_kb']} KB)")
     print(f"Article count  : {len(compiled)} | Total slow-read: {total_read_min} min | Avg CJK: {avg_cjk}")
     print(f"Categories     : {issue_payload['category_counts']}")
     print(f"Genres         : {issue_payload['genre_counts']}")

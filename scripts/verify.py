@@ -1,14 +1,15 @@
-"""NightSignal v2.0 end-to-end verification oracle.
+"""NightSignal v2.1 end-to-end verification oracle.
 
 Checks:
 1. Python AST syntax & feeds.yaml structural validity
 2. Photophobic optical forbidden colors in docs/
 3. GitHub Pages relative path rules & docs/.nojekyll
 4. Zero deprecated model routing & zero credential/token leaks
-5. Frontend XSS safety static checks (escapeHtml + safe Markdown renderer)
+5. Frontend XSS safety & collapse/return-scroll static checks
 6. Anti-laziness compile.py gate self-test (asserts exit code 2 on shrunken essay)
-7. Issue 2026-12-23 & index.json schema, purity, coverage, and depth checks
-8. Local ephemeral HTTP server smoke test across all assets and JSON endpoints
+7. Published latest issue (30 articles) & archived issues schema, purity, coverage, and depth checks
+8. Cross-issue deduplication check (0 duplicate IDs, canonical URLs, or same-topic titles)
+9. Local ephemeral HTTP server smoke test across all assets and all issue JSON endpoints
 """
 
 from __future__ import annotations
@@ -26,6 +27,8 @@ import sys
 import tempfile
 import threading
 import urllib.request
+import xml.etree.ElementTree as ET
+import zipfile
 from collections import Counter
 from pathlib import Path
 from typing import Any
@@ -223,6 +226,41 @@ def check_frontend_xss(r: CheckRunner) -> None:
         r.ok("Frontend XSS static check", "escapeHtml + URL protocol whitelist verified; zero raw innerHTML injection")
 
 
+def check_collapse_and_return_features(r: CheckRunner) -> None:
+    html_text = (DOCS_DIR / "index.html").read_text(encoding="utf-8")
+    css_text = (DOCS_DIR / "styles.css").read_text(encoding="utf-8")
+    js_text = (DOCS_DIR / "app.js").read_text(encoding="utf-8")
+
+    missing: list[str] = []
+    if 'id="reader-complete-return-btn"' not in html_text:
+        missing.append("index.html:#reader-complete-return-btn")
+    if 'id="export-epub-link"' not in html_text:
+        missing.append("index.html:#export-epub-link")
+    for sel in (".article-card.is-collapsed", ".card-collapse-btn", ".compact-read-badge", ".complete-return-btn", ".epub-export-btn"):
+        if sel not in css_text:
+            missing.append(f"styles.css:{sel}")
+    for token in (
+        "COLLAPSE_KEY",
+        "isArticleCollapsed",
+        "toggleArticleCollapse",
+        "restoreDirectoryScroll",
+        "scrollRestoration",
+        "stopPropagation()",
+        "reader-complete-return-btn",
+        "syncEpubExportLink",
+    ):
+        if token not in js_text:
+            missing.append(f"app.js:{token}")
+
+    if missing:
+        r.fail("Collapse & return-scroll static check", f"Missing tokens: {', '.join(missing)}")
+    else:
+        r.ok(
+            "Collapse & return-scroll static check",
+            "Verified collapse DOM/CSS/JS state separation, stopPropagation, bottom return button & scrollRestoration",
+        )
+
+
 def check_anti_laziness_gate(r: CheckRunner) -> None:
     with tempfile.TemporaryDirectory(prefix="ns_verify_") as td:
         ws = Path(td)
@@ -278,49 +316,83 @@ def check_anti_laziness_gate(r: CheckRunner) -> None:
             )
 
 
-def check_published_issue(r: CheckRunner, expected_date: str) -> None:
-    index_path = DOCS_DIR / "issues" / "index.json"
-    issue_path = DOCS_DIR / "issues" / f"{expected_date}.json"
-    if not index_path.exists() or not issue_path.exists():
-        r.fail("Published issue presence", f"Missing {index_path.name} or {issue_path.name}")
-        return
+def _canonical_url(raw_url: str) -> str:
+    from urllib.parse import parse_qsl, urlencode, urlsplit, urlunsplit
+
+    url = (raw_url or "").strip()
+    if not url:
+        return ""
+    parts = urlsplit(url)
+    netloc = parts.netloc.lower()
+    if netloc.startswith("www."):
+        netloc = netloc[4:]
+    path = re.sub(r"/{2,}", "/", parts.path or "/")
+    if path != "/":
+        path = path.rstrip("/")
+    if netloc == "github.com":
+        segs = [s for s in path.split("/") if s]
+        if len(segs) >= 2:
+            return urlunsplit(("https", netloc, f"/{segs[0]}/{segs[1]}", "", ""))
+    kept_q = [(k, v) for k, v in parse_qsl(parts.query) if not k.lower().startswith("utm_")]
+    return urlunsplit(("https", netloc, path, urlencode(kept_q, doseq=True), ""))
+
+
+def _validate_single_issue(
+    r: CheckRunner,
+    date_str: str,
+    idx_entries: list[dict[str, Any]],
+    min_articles: int,
+    max_articles: int,
+    min_per_cat: int,
+) -> list[dict[str, Any]]:
+    issue_path = DOCS_DIR / "issues" / f"{date_str}.json"
+    if not issue_path.exists():
+        r.fail(f"Issue {date_str} presence", f"Missing {issue_path.name}")
+        return []
 
     try:
-        idx = json.loads(index_path.read_text(encoding="utf-8"))
         issue_bytes = issue_path.read_bytes()
         issue = json.loads(issue_bytes.decode("utf-8"))
     except Exception as exc:
-        r.fail("Published issue JSON", str(exc))
-        return
+        r.fail(f"Issue {date_str} JSON", str(exc))
+        return []
 
-    # Verify index registration & hash
-    entries = idx.get("issues") or []
-    matched = [e for e in entries if e.get("date") == expected_date]
-    expected_hash = hashlib.sha256(issue_bytes).hexdigest()[:8]
+    matched = [e for e in idx_entries if e.get("date") == date_str]
+    expected_hash = hashlib.sha256(issue_bytes.replace(b"\r\n", b"\n")).hexdigest()[:8]
     if not matched:
-        r.fail("Issue index registration", f"{expected_date} not listed in docs/issues/index.json")
-        return
+        r.fail(f"Issue {date_str} index registration", f"{date_str} not listed in docs/issues/index.json")
+        return []
     if matched[0].get("version_hash") != expected_hash:
-        r.fail("Issue version_hash", f"index has {matched[0].get('version_hash')} != actual {expected_hash}")
-        return
+        r.fail(f"Issue {date_str} version_hash", f"index has {matched[0].get('version_hash')} != actual {expected_hash}")
+        return []
 
     articles = issue.get("articles") or []
-    if not (18 <= len(articles) <= 22):
-        r.fail("Issue article count", f"Expected 18..22 articles, found {len(articles)}")
-        return
+    if not (min_articles <= len(articles) <= max_articles):
+        r.fail(f"Issue {date_str} article count", f"Expected {min_articles}..{max_articles} articles, found {len(articles)}")
+        return []
 
     cats = Counter(a.get("category") for a in articles)
-    missing_cats = [c for c in VALID_CATEGORIES if cats.get(c, 0) < 2]
+    missing_cats = [c for c in VALID_CATEGORIES if cats.get(c, 0) < min_per_cat]
     if missing_cats:
-        r.fail("Category balance", f"Categories under-represented (<2): {missing_cats} | counts={dict(cats)}")
-        return
+        r.fail(f"Issue {date_str} category balance", f"Categories < {min_per_cat}: {missing_cats} | counts={dict(cats)}")
+        return []
 
     errors: list[str] = []
     forbidden_keys = {"en", "english", "en_body", "en_paragraphs", "original_en"}
     placeholder_re = re.compile(r"lorem ipsum|(?<!`)\bTODO:\s*(?:待|写|补|fill|insert)|待补充|测试占位|\[placeholder\]", re.IGNORECASE)
 
+    seen_ids: set[str] = set()
+    seen_urls: set[str] = set()
     for a in articles:
         aid = a.get("id", "?")
+        if aid in seen_ids:
+            errors.append(f"{aid}: duplicate id within issue")
+        seen_ids.add(aid)
+        cu = _canonical_url(a.get("url") or "")
+        if cu and cu in seen_urls:
+            errors.append(f"{aid}: duplicate url within issue ({cu})")
+        if cu:
+            seen_urls.add(cu)
         if forbidden_keys & set(a.keys()):
             errors.append(f"{aid}: forbidden English field present")
         if a.get("category") not in VALID_CATEGORIES or a.get("genre") not in VALID_GENRES:
@@ -341,16 +413,167 @@ def check_published_issue(r: CheckRunner, expected_date: str) -> None:
             errors.append(f"{aid}: placeholder text detected")
 
     if errors:
-        r.fail("Issue quality & purity", "; ".join(errors[:8]))
+        r.fail(f"Issue {date_str} quality & purity", "; ".join(errors[:8]))
+        return []
+
+    total_cjk = sum(a.get("word_count_zh", 0) for a in articles)
+    avg_cjk = round(total_cjk / len(articles))
+    r.ok(
+        f"Issue {date_str} quality & purity",
+        f"{len(articles)} articles | cats={dict(cats)} | total_cjk={total_cjk} | avg_cjk={avg_cjk} | hash={expected_hash}",
+    )
+    return articles
+
+
+def check_published_issues_and_dedup(r: CheckRunner, expected_date: str) -> list[str]:
+    index_path = DOCS_DIR / "issues" / "index.json"
+    if not index_path.exists():
+        r.fail("Published index presence", "Missing docs/issues/index.json")
+        return []
+
+    try:
+        idx = json.loads(index_path.read_text(encoding="utf-8"))
+    except Exception as exc:
+        r.fail("Published index JSON", str(exc))
+        return []
+
+    entries = idx.get("issues") or []
+    if idx.get("latest") != expected_date:
+        r.fail("Latest issue pointer", f"index.json latest={idx.get('latest')} != expected {expected_date}")
     else:
-        avg_cjk = round(sum(a.get("word_count_zh", 0) for a in articles) / len(articles))
-        r.ok(
-            "Issue quality & purity",
-            f"{len(articles)} articles | cats={dict(cats)} | avg_cjk={avg_cjk} | hash={expected_hash}",
-        )
+        r.ok("Latest issue pointer", f"index.json latest={expected_date} ({len(entries)} total issues archived)")
+
+    all_dates = [e.get("date") for e in entries if e.get("date")]
+    articles_by_date: dict[str, list[dict[str, Any]]] = {}
+
+    for d in all_dates:
+        if d == "2026-12-23":
+            articles_by_date[d] = _validate_single_issue(r, d, entries, 18, 22, 2)
+        else:
+            articles_by_date[d] = _validate_single_issue(r, d, entries, 28, 32, 4)
+
+    # Cross-issue deduplication check (IDs, canonical URLs, and titles)
+    if len(all_dates) >= 2:
+        seen_id_map: dict[str, str] = {}
+        seen_url_map: dict[str, str] = {}
+        seen_title_map: dict[str, str] = {}
+        dup_hits: list[str] = []
+
+        for d in sorted(all_dates):
+            for a in articles_by_date.get(d, []):
+                aid = a.get("id", "")
+                cu = _canonical_url(a.get("url") or "")
+                t_norm = re.sub(r"\s+", "", (a.get("title_zh") or "").lower())
+                if aid and aid in seen_id_map:
+                    dup_hits.append(f"dup_id:{aid} ({seen_id_map[aid]} & {d})")
+                elif aid:
+                    seen_id_map[aid] = d
+                if cu and cu in seen_url_map:
+                    dup_hits.append(f"dup_url:{cu} ({seen_url_map[cu]} & {d})")
+                elif cu:
+                    seen_url_map[cu] = d
+                if t_norm and t_norm in seen_title_map:
+                    dup_hits.append(f"dup_title:{a.get('title_zh')} ({seen_title_map[t_norm]} & {d})")
+                elif t_norm:
+                    seen_title_map[t_norm] = d
+
+        if dup_hits:
+            r.fail("Cross-issue deduplication", "; ".join(dup_hits[:8]))
+        else:
+            total_unique = sum(len(v) for v in articles_by_date.values())
+            r.ok("Cross-issue deduplication", f"0 duplicates across {len(all_dates)} issues ({total_unique} unique articles)")
+
+    return all_dates
 
 
-def check_http_smoke(r: CheckRunner, expected_date: str) -> None:
+def check_epub_packages(r: CheckRunner, issue_dates: list[str]) -> None:
+    epub_dir = DOCS_DIR / "epub"
+    for d in issue_dates:
+        issue_path = DOCS_DIR / "issues" / f"{d}.json"
+        epub_path = epub_dir / f"night-signal-{d}.epub"
+        if not issue_path.exists():
+            r.fail(f"EPUB {d}", f"Missing source issue JSON {issue_path.name}")
+            continue
+        expected_articles = len((json.loads(issue_path.read_text(encoding="utf-8")).get("articles") or []))
+        if not epub_path.exists():
+            r.fail(f"EPUB {d}", f"Missing {epub_path.relative_to(ROOT_DIR)}")
+            continue
+
+        size_bytes = epub_path.stat().st_size
+        if size_bytes < 15_000:
+            r.fail(f"EPUB {d}", f"File suspiciously small ({size_bytes} bytes)")
+            continue
+
+        try:
+            with zipfile.ZipFile(epub_path, "r") as zf:
+                bad_member = zf.testzip()
+                if bad_member is not None:
+                    r.fail(f"EPUB {d}", f"Corrupt ZIP member: {bad_member}")
+                    continue
+                infos = zf.infolist()
+                if not infos or infos[0].filename != "mimetype":
+                    r.fail(f"EPUB {d}", f"First ZIP entry must be 'mimetype', got {infos[0].filename if infos else 'empty'}")
+                    continue
+                if infos[0].compress_type != zipfile.ZIP_STORED:
+                    r.fail(f"EPUB {d}", f"mimetype must be ZIP_STORED, got compress_type={infos[0].compress_type}")
+                    continue
+                mime_bytes = zf.read("mimetype")
+                if mime_bytes != b"application/epub+zip":
+                    r.fail(f"EPUB {d}", f"mimetype exact content mismatch: {mime_bytes!r}")
+                    continue
+
+                names = set(zf.namelist())
+                required = {
+                    "META-INF/container.xml",
+                    "OEBPS/content.opf",
+                    "OEBPS/nav.xhtml",
+                    "OEBPS/toc.ncx",
+                    "OEBPS/cover.png",
+                    "OEBPS/cover.xhtml",
+                    "OEBPS/style.css",
+                }
+                missing = sorted(required - names)
+                if missing:
+                    r.fail(f"EPUB {d}", f"Missing required entries: {', '.join(missing)}")
+                    continue
+
+                cover_bytes = zf.read("OEBPS/cover.png")
+                if not cover_bytes.startswith(b"\x89PNG\r\n\x1a\n") or len(cover_bytes) < 2000:
+                    r.fail(f"EPUB {d}", f"Invalid PNG cover ({len(cover_bytes)} bytes)")
+                    continue
+
+                css_text = zf.read("OEBPS/style.css").decode("utf-8")
+                body_block = re.search(r"body\s*\{([^}]*)\}", css_text, flags=re.IGNORECASE | re.DOTALL)
+                if body_block and re.search(r"\b(?:background(?:-color)?|color)\s*:", body_block.group(1), flags=re.IGNORECASE):
+                    r.fail(f"EPUB {d}", "style.css hardcodes background/color on body (conflicts with WeRead themes)")
+                    continue
+
+                chap_files = sorted(n for n in names if re.match(r"^OEBPS/chap_\d+\.xhtml$", n))
+                if len(chap_files) != expected_articles:
+                    r.fail(f"EPUB {d}", f"Chapter count {len(chap_files)} != article count {expected_articles}")
+                    continue
+
+                # Strict XML parse check on every XML / OPF / NCX / XHTML inside the EPUB
+                xml_errors: list[str] = []
+                for nm in sorted(names):
+                    if nm.endswith((".xml", ".opf", ".ncx", ".xhtml")):
+                        try:
+                            ET.fromstring(zf.read(nm))
+                        except ET.ParseError as exc:
+                            xml_errors.append(f"{nm}: {exc}")
+                if xml_errors:
+                    r.fail(f"EPUB {d} XML", "; ".join(xml_errors[:5]))
+                    continue
+
+                r.ok(
+                    f"EPUB {d}",
+                    f"Valid WeRead EPUB | {len(chap_files)} chapters | {round(size_bytes / 1024, 1)} KB | mimetype STORED | all XML valid",
+                )
+        except Exception as exc:
+            r.fail(f"EPUB {d}", str(exc))
+
+
+def check_http_smoke(r: CheckRunner, issue_dates: list[str]) -> None:
     class QuietHandler(http.server.SimpleHTTPRequestHandler):
         def log_message(self, format: str, *args: Any) -> None:
             pass
@@ -361,19 +584,22 @@ def check_http_smoke(r: CheckRunner, expected_date: str) -> None:
     thread = threading.Thread(target=httpd.serve_forever, daemon=True)
     thread.start()
 
-    paths = [
-        "/",
-        "/styles.css",
-        "/app.js",
-        "/db.js",
-        "/sw.js",
-        "/manifest.webmanifest",
-        "/icons/icon.svg",
-        "/icons/icon-192.png",
-        "/icons/icon-512.png",
-        "/issues/index.json",
-        f"/issues/{expected_date}.json",
-    ]
+    paths = (
+        [
+            "/",
+            "/styles.css",
+            "/app.js",
+            "/db.js",
+            "/sw.js",
+            "/manifest.webmanifest",
+            "/icons/icon.svg",
+            "/icons/icon-192.png",
+            "/icons/icon-512.png",
+            "/issues/index.json",
+        ]
+        + [f"/issues/{d}.json" for d in issue_dates]
+        + [f"/epub/night-signal-{d}.epub" for d in issue_dates]
+    )
     bad: list[str] = []
     try:
         for p in paths:
@@ -383,6 +609,8 @@ def check_http_smoke(r: CheckRunner, expected_date: str) -> None:
                     body = resp.read()
                     if resp.status != 200 or len(body) == 0:
                         bad.append(f"{p}: status={resp.status} len={len(body)}")
+                    elif p.endswith(".epub") and not body.startswith(b"PK\x03\x04"):
+                        bad.append(f"{p}: invalid ZIP magic header {body[:4]!r}")
             except Exception as exc:
                 bad.append(f"{p}: {exc}")
     finally:
@@ -392,21 +620,23 @@ def check_http_smoke(r: CheckRunner, expected_date: str) -> None:
     if bad:
         r.fail("Local HTTP smoke test", "; ".join(bad))
     else:
-        r.ok("Local HTTP smoke test", f"All {len(paths)} endpoints returned HTTP 200 with non-empty payloads")
+        r.ok("Local HTTP smoke test", f"All {len(paths)} endpoints returned HTTP 200 with valid payloads")
 
 
 def main() -> int:
-    expected_date = os.environ.get("NS_VERIFY_DATE", "2026-12-23")
+    expected_date = os.environ.get("NS_VERIFY_DATE", "2026-12-24")
     r = CheckRunner()
-    print("=== NightSignal v2.0 Verification Oracle ===")
+    print("=== NightSignal v2.1 Verification Oracle ===")
     check_python_and_yaml(r)
     check_optical_colors(r)
     check_pages_paths(r)
     check_forbidden_terms_and_secrets(r)
     check_frontend_xss(r)
+    check_collapse_and_return_features(r)
     check_anti_laziness_gate(r)
-    check_published_issue(r, expected_date)
-    check_http_smoke(r, expected_date)
+    issue_dates = check_published_issues_and_dedup(r, expected_date)
+    check_epub_packages(r, issue_dates or [expected_date])
+    check_http_smoke(r, issue_dates or [expected_date])
 
     print(f"\nSummary: {len(r.passed)} passed, {len(r.failures)} failed")
     return 0 if not r.failures else 1

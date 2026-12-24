@@ -5,6 +5,7 @@ settings:
   user_agent: "NightSignalBot/2.0 (+https://github.com/xc44564868-code/night-signal)"
   timeout_seconds: 15
   max_concurrency: 8
+  default_target_articles: 30
   default_hours: 48
   default_hn_hours: 48
   default_github_days: 21

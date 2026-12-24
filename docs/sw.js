@@ -6,7 +6,7 @@
  * - LRU pruning keeping the latest 30 issue files in cache
  */
 
-const SHELL_VERSION = 'ns-shell-2026-12-23-a6da8615';
+const SHELL_VERSION = 'ns-shell-2026-12-24-03ed6a25';
 const ISSUE_CACHE = 'ns-issues-v1';
 const MAX_CACHED_ISSUES = 30;
 
@@ -70,6 +70,9 @@ self.addEventListener('fetch', (event) => {
 
   const url = new URL(req.url);
   if (url.origin !== self.location.origin) return;
+
+  // Pass through EPUB downloads directly to network (never fall back to index.html)
+  if (/\/epub\/[^/]+\.epub$/i.test(url.pathname)) return;
 
   // Network-First for ./issues/index.json so new issues appear promptly
   if (/\/issues\/index\.json$/.test(url.pathname)) {

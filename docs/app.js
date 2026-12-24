@@ -25,6 +25,8 @@ const GENRE_LABELS = {
 
 const PREFS_KEY = 'ns_prefs';
 const PROGRESS_KEY = 'ns_progress';
+const COLLAPSE_KEY = 'ns_collapse_prefs';
+const READ_COMPLETE_THRESHOLD = 88;
 
 const state = {
   indexData: null,
@@ -33,6 +35,7 @@ const state = {
   filter: 'all',
   shelfMap: new Map(),
   progressMap: {},
+  collapseMap: {},
   prefs: {
     theme: 'warm-ink',
     fontSize: 18,
@@ -42,6 +45,9 @@ const state = {
   activeArticle: null,
   activeList: [],
   focusedIndex: -1,
+  returnContext: null,
+  lastReturnedAnchor: null,
+  pushedReaderHistory: false,
   tocObserver: null,
   scrollTimer: null,
   toastTimer: null,
@@ -259,6 +265,62 @@ function loadLocalState() {
   } catch {
     state.progressMap = {};
   }
+  try {
+    const rawCollapse = JSON.parse(localStorage.getItem(COLLAPSE_KEY) || '{}');
+    const cleaned = {};
+    if (rawCollapse && typeof rawCollapse === 'object') {
+      for (const [k, v] of Object.entries(rawCollapse)) {
+        if (v === 'collapsed' || v === 'expanded') {
+          cleaned[k] = v;
+        }
+      }
+    }
+    state.collapseMap = cleaned;
+  } catch {
+    state.collapseMap = {};
+  }
+}
+
+function saveCollapsePrefs() {
+  try {
+    localStorage.setItem(COLLAPSE_KEY, JSON.stringify(state.collapseMap));
+  } catch {}
+}
+
+function isArticleRead(articleId) {
+  return Boolean(state.progressMap[articleId] && state.progressMap[articleId].completed);
+}
+
+function isArticleCollapsed(articleId) {
+  const pref = state.collapseMap[articleId];
+  if (pref === 'collapsed') return true;
+  if (pref === 'expanded') return false;
+  return isArticleRead(articleId);
+}
+
+function toggleArticleCollapse(articleId, cardEl = null) {
+  const currentlyCollapsed = isArticleCollapsed(articleId);
+  const read = isArticleRead(articleId);
+  if (currentlyCollapsed) {
+    if (read) {
+      state.collapseMap[articleId] = 'expanded';
+    } else {
+      delete state.collapseMap[articleId];
+    }
+  } else {
+    state.collapseMap[articleId] = 'collapsed';
+  }
+  saveCollapsePrefs();
+
+  const nextCollapsed = isArticleCollapsed(articleId);
+  if (cardEl) {
+    cardEl.classList.toggle('is-collapsed', nextCollapsed);
+    cardEl.dataset.collapsed = nextCollapsed ? 'true' : 'false';
+    cardEl.querySelectorAll('[data-collapse-toggle]').forEach((btn) => {
+      btn.setAttribute('aria-expanded', nextCollapsed ? 'false' : 'true');
+    });
+  }
+  return nextCollapsed;
 }
 
 function applyPrefs() {
@@ -298,7 +360,7 @@ function saveProgress(articleId, patch) {
     ...prev,
     ...patch,
     pct: Math.max(prev.pct || 0, Math.min(100, Math.round(patch.pct ?? prev.pct ?? 0))),
-    completed: Boolean(prev.completed || patch.completed || (patch.pct ?? 0) >= 94),
+    completed: Boolean(prev.completed || patch.completed || (patch.pct ?? 0) >= READ_COMPLETE_THRESHOLD),
     updatedAt: Date.now(),
   };
   state.progressMap[articleId] = next;
@@ -354,8 +416,19 @@ async function loadIndexAndLatest() {
   }
 }
 
+function syncEpubExportLink(dateStr) {
+  const link = $('export-epub-link');
+  if (!link || !dateStr) return;
+  const safeDate = encodeURIComponent(dateStr);
+  link.setAttribute('href', `./epub/night-signal-${safeDate}.epub`);
+  link.setAttribute('download', `NightSignal-${dateStr}.epub`);
+  link.setAttribute('title', `导出 ${dateStr} 期 EPUB（可导入微信读书）`);
+  link.setAttribute('aria-label', `导出 ${dateStr} 期 EPUB（可导入微信读书）`);
+}
+
 async function loadIssue(dateStr) {
   state.currentIssueDate = dateStr;
+  syncEpubExportLink(dateStr);
   const resp = await fetch(`./issues/${encodeURIComponent(dateStr)}.json`);
   if (!resp.ok) throw new Error(`无法加载期次 ${dateStr}`);
   state.currentIssue = await resp.json();
@@ -415,6 +488,7 @@ function renderDirectory() {
     const prog = state.progressMap[art.id];
     const isStarred = state.shelfMap.has(art.id);
     const isDone = Boolean(prog && prog.completed);
+    const isCollapsed = isArticleCollapsed(art.id);
     const pct = prog ? prog.pct || 0 : 0;
 
     let statusHtml = '<span class="status-label">未读</span>';
@@ -425,10 +499,12 @@ function renderDirectory() {
     }
 
     const card = document.createElement('article');
-    card.className = `article-card${isDone ? ' is-completed' : ''}`;
+    card.className = `article-card${isDone ? ' is-completed' : ''}${isCollapsed ? ' is-collapsed' : ''}`;
     card.tabIndex = 0;
     card.dataset.articleId = art.id;
     card.dataset.index = String(idx);
+    card.dataset.read = isDone ? 'true' : 'false';
+    card.dataset.collapsed = isCollapsed ? 'true' : 'false';
 
     const catLabel = CATEGORY_LABELS[art.category] || art.category;
     const genreLabel = GENRE_LABELS[art.genre] || art.genre;
@@ -444,9 +520,16 @@ function renderDirectory() {
           `<span class="badge-genre ${genreClass}">${escapeHtml(genreLabel)}</span>` +
           `<span class="card-source">${escapeHtml(art.source_label || art.author || '')}</span>` +
         `</div>` +
-        `<span class="card-readtime">${escapeHtml(art.read_min || 8)} 分钟慢读</span>` +
+        `<div class="card-kicker-right">` +
+          `<span class="card-readtime">${escapeHtml(art.read_min || 8)} 分钟慢读</span>` +
+          `<button type="button" class="card-collapse-btn" data-collapse-toggle aria-expanded="${isCollapsed ? 'false' : 'true'}" aria-label="折叠文章卡片">折叠</button>` +
+        `</div>` +
       `</div>` +
-      `<h2 class="card-title">${escapeHtml(art.title_zh)}</h2>` +
+      `<div class="card-title-row">` +
+        `<span class="compact-read-badge" aria-label="已读">✓ 已读</span>` +
+        `<h2 class="card-title">${escapeHtml(art.title_zh)}</h2>` +
+        `<button type="button" class="card-collapse-btn card-expand-inline-btn" data-collapse-toggle aria-expanded="${isCollapsed ? 'false' : 'true'}" aria-label="展开文章卡片">展开</button>` +
+      `</div>` +
       `<p class="card-thesis">${escapeHtml(art.thesis_zh)}</p>` +
       `<div class="card-footer">` +
         `<div class="card-tags">${tagsHtml}</div>` +
@@ -456,8 +539,25 @@ function renderDirectory() {
         `</div>` +
       `</div>`;
 
-    card.addEventListener('click', () => openArticle(art, true));
+    card.querySelectorAll('[data-collapse-toggle]').forEach((btn) => {
+      btn.addEventListener('click', (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        toggleArticleCollapse(art.id, card);
+      });
+      btn.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter' || e.key === ' ') {
+          e.stopPropagation();
+        }
+      });
+    });
+
+    card.addEventListener('click', (e) => {
+      if (e.target && e.target.closest('[data-collapse-toggle]')) return;
+      openArticle(art, true);
+    });
     card.addEventListener('keydown', (e) => {
+      if (e.target && e.target.closest('[data-collapse-toggle]')) return;
       if (e.key === 'Enter' || e.key === ' ') {
         e.preventDefault();
         openArticle(art, true);
@@ -473,6 +573,22 @@ function renderDirectory() {
 /* ==================== Immersive Reader ==================== */
 
 function openArticle(article, pushHistory = true) {
+  const wasInDirectory = !state.activeArticle;
+  const idxInList = state.activeList.findIndex((a) => a.id === article.id);
+  if (wasInDirectory) {
+    state.returnContext = {
+      articleId: article.id,
+      index: idxInList,
+      scrollY: Math.round(window.scrollY || document.documentElement.scrollTop || 0),
+    };
+  } else {
+    state.returnContext = {
+      ...(state.returnContext || { scrollY: 0 }),
+      articleId: article.id,
+      index: idxInList >= 0 ? idxInList : (state.returnContext ? state.returnContext.index : -1),
+    };
+  }
+
   state.activeArticle = article;
   closePrefsPanel();
 
@@ -544,6 +660,7 @@ function openArticle(article, pushHistory = true) {
   if (pushHistory) {
     try {
       history.pushState({ view: 'reader', articleId: article.id }, '', `#article-${encodeURIComponent(article.id)}`);
+      state.pushedReaderHistory = true;
     } catch {}
   }
 
@@ -561,8 +678,57 @@ function openArticle(article, pushHistory = true) {
   }
 }
 
-function closeReader(fromPopstate = false) {
+function findCardByArticleId(articleId) {
+  if (!articleId) return null;
+  const cards = document.querySelectorAll('.article-card');
+  for (const card of cards) {
+    if (card.dataset.articleId === articleId) return card;
+  }
+  return null;
+}
+
+function restoreDirectoryScroll(targetId, fallbackIndex = -1, fallbackScrollY = 0) {
+  const align = () => {
+    if (state.activeArticle) return;
+    let card = findCardByArticleId(targetId);
+    if (!card && fallbackIndex >= 0) {
+      const cards = document.querySelectorAll('.article-card');
+      if (cards.length) {
+        card = cards[Math.min(Math.max(0, fallbackIndex), cards.length - 1)];
+      }
+    }
+    if (card) {
+      const rect = card.getBoundingClientRect();
+      const safetyTop = 24;
+      const curY = window.scrollY || document.documentElement.scrollTop || 0;
+      const targetY = Math.max(0, Math.round(curY + rect.top - safetyTop));
+      window.scrollTo({ top: targetY, behavior: 'instant' });
+      card.classList.add('is-return-highlight');
+      setTimeout(() => card.classList.remove('is-return-highlight'), 1400);
+    } else {
+      const maxY = Math.max(0, document.documentElement.scrollHeight - window.innerHeight);
+      const clampedY = Math.min(Math.max(0, fallbackScrollY), maxY);
+      window.scrollTo({ top: clampedY, behavior: 'instant' });
+    }
+  };
+
+  align();
+  requestAnimationFrame(() => {
+    requestAnimationFrame(align);
+  });
+}
+
+function closeReader(fromPopstate = false, opts = {}) {
   if (!state.activeArticle) return;
+  clearTimeout(state.scrollTimer);
+  if (!opts.skipFinalScrollSave) {
+    updateScrollProgress(true);
+  }
+
+  const returnArticleId = state.activeArticle.id;
+  const returnIndex = state.returnContext ? state.returnContext.index : -1;
+  const fallbackScrollY = state.returnContext ? state.returnContext.scrollY : 0;
+
   if (state.tocObserver) {
     state.tocObserver.disconnect();
     state.tocObserver = null;
@@ -571,13 +737,33 @@ function closeReader(fromPopstate = false) {
   $('reader-view').classList.add('is-hidden');
   $('reader-view').setAttribute('aria-hidden', 'true');
   $('directory-view').classList.remove('is-hidden');
+
   renderDirectory();
-  if (!fromPopstate && window.location.hash.startsWith('#article-')) {
-    try {
-      history.back();
-    } catch {
-      window.location.hash = '';
+  state.lastReturnedAnchor = {
+    targetId: returnArticleId,
+    index: returnIndex,
+    fallbackScrollY,
+    ts: Date.now(),
+  };
+  restoreDirectoryScroll(returnArticleId, returnIndex, fallbackScrollY);
+
+  if (!fromPopstate) {
+    if (state.pushedReaderHistory && window.location.hash.startsWith('#article-')) {
+      state.pushedReaderHistory = false;
+      try {
+        history.back();
+      } catch {
+        history.replaceState(null, '', window.location.pathname + window.location.search);
+      }
+    } else if (window.location.hash.startsWith('#article-')) {
+      try {
+        history.replaceState(null, '', window.location.pathname + window.location.search);
+      } catch {
+        window.location.hash = '';
+      }
     }
+  } else {
+    state.pushedReaderHistory = false;
   }
 }
 
@@ -673,11 +859,16 @@ function getAdjacentArticles() {
 
 function updateReaderFooterNav() {
   const { prev, next } = getAdjacentArticles();
+  const returnBtn = $('reader-complete-return-btn');
+  if (returnBtn) {
+    returnBtn.textContent = '✓ 看完并返回目录';
+  }
   const completeBtn = $('reader-complete-next-btn');
   if (next) {
-    completeBtn.textContent = `✓ 读完本篇 · 下一篇：《${next.title_zh}》`;
+    completeBtn.textContent = `读完并看下一篇：《${next.title_zh}》`;
+    completeBtn.classList.remove('is-hidden');
   } else {
-    completeBtn.textContent = '✓ 读完本篇 · 返回期刊目录';
+    completeBtn.classList.add('is-hidden');
   }
   $('reader-prev-btn').disabled = !prev;
   $('reader-next-btn').disabled = !next;
@@ -709,8 +900,9 @@ async function toggleBookmarkCurrent() {
   updateBookmarkButtonUI();
 }
 
-function updateScrollProgress() {
+function updateScrollProgress(immediate = false) {
   if (!state.activeArticle) return;
+  const artId = state.activeArticle.id;
   const docEl = document.documentElement;
   const maxScroll = Math.max(1, docEl.scrollHeight - window.innerHeight);
   const top = Math.max(0, window.scrollY || docEl.scrollTop || 0);
@@ -718,11 +910,18 @@ function updateScrollProgress() {
   const bar = $('reader-progress-bar');
   if (bar) bar.style.width = `${pct}%`;
 
+  const reachedReadThreshold = pct >= READ_COMPLETE_THRESHOLD && !isArticleRead(artId);
+  if (immediate || reachedReadThreshold) {
+    clearTimeout(state.scrollTimer);
+    saveProgress(artId, { pct, scrollTop: Math.round(top) });
+    return;
+  }
+
   clearTimeout(state.scrollTimer);
   state.scrollTimer = setTimeout(() => {
-    if (!state.activeArticle) return;
-    saveProgress(state.activeArticle.id, { pct, scrollTop: Math.round(top) });
-  }, 220);
+    if (!state.activeArticle || state.activeArticle.id !== artId) return;
+    saveProgress(artId, { pct, scrollTop: Math.round(top) });
+  }, 200);
 }
 
 /* ==================== Prefs Panel & Taste Calibration Export ==================== */
@@ -836,6 +1035,18 @@ function wireEvents() {
   $('reader-back-btn').addEventListener('click', () => closeReader(false));
   $('reader-bookmark-btn').addEventListener('click', toggleBookmarkCurrent);
 
+  $('reader-complete-return-btn').addEventListener('click', () => {
+    if (!state.activeArticle) return;
+    const artId = state.activeArticle.id;
+    saveProgress(artId, { pct: 100, completed: true, scrollTop: 0 });
+    if (state.collapseMap[artId] === 'expanded') {
+      delete state.collapseMap[artId];
+      saveCollapsePrefs();
+    }
+    showToast('已标记读完并折叠');
+    closeReader(false, { skipFinalScrollSave: true });
+  });
+
   $('reader-complete-next-btn').addEventListener('click', () => {
     if (!state.activeArticle) return;
     saveProgress(state.activeArticle.id, { pct: 100, completed: true, scrollTop: 0 });
@@ -847,26 +1058,63 @@ function wireEvents() {
       } catch {}
     } else {
       showToast('本篇已标记读完');
-      closeReader(false);
+      closeReader(false, { skipFinalScrollSave: true });
     }
   });
 
   $('reader-prev-btn').addEventListener('click', () => {
     const { prev } = getAdjacentArticles();
-    if (prev) openArticle(prev, false);
+    if (prev) {
+      openArticle(prev, false);
+      try {
+        history.replaceState({ view: 'reader', articleId: prev.id }, '', `#article-${encodeURIComponent(prev.id)}`);
+      } catch {}
+    }
   });
   $('reader-next-btn').addEventListener('click', () => {
     const { next } = getAdjacentArticles();
-    if (next) openArticle(next, false);
-  });
-
-  window.addEventListener('scroll', updateScrollProgress, { passive: true });
-
-  window.addEventListener('popstate', () => {
-    if (state.activeArticle && !window.location.hash.startsWith('#article-')) {
-      closeReader(true);
+    if (next) {
+      openArticle(next, false);
+      try {
+        history.replaceState({ view: 'reader', articleId: next.id }, '', `#article-${encodeURIComponent(next.id)}`);
+      } catch {}
     }
   });
+
+  window.addEventListener('scroll', () => updateScrollProgress(false), { passive: true });
+
+  const syncRouteFromHash = () => {
+    const hash = window.location.hash || '';
+    if (state.activeArticle && !hash.startsWith('#article-')) {
+      closeReader(true);
+      return;
+    }
+    if (!state.activeArticle && hash.startsWith('#article-')) {
+      const targetId = decodeURIComponent(hash.slice('#article-'.length));
+      const found =
+        ((state.currentIssue && state.currentIssue.articles) || []).find((a) => a.id === targetId) ||
+        state.shelfMap.get(targetId);
+      if (found) {
+        openArticle(found, false);
+      }
+      return;
+    }
+    if (
+      !state.activeArticle &&
+      !hash.startsWith('#article-') &&
+      state.lastReturnedAnchor &&
+      Date.now() - state.lastReturnedAnchor.ts < 1200
+    ) {
+      restoreDirectoryScroll(
+        state.lastReturnedAnchor.targetId,
+        state.lastReturnedAnchor.index,
+        state.lastReturnedAnchor.fallbackScrollY
+      );
+    }
+  };
+
+  window.addEventListener('popstate', syncRouteFromHash);
+  window.addEventListener('hashchange', syncRouteFromHash);
 
   window.addEventListener('keydown', (e) => {
     const tag = (e.target && e.target.tagName) || '';
@@ -889,10 +1137,20 @@ function wireEvents() {
         toggleBookmarkCurrent();
       } else if (e.key === '[') {
         const { prev } = getAdjacentArticles();
-        if (prev) openArticle(prev, false);
+        if (prev) {
+          openArticle(prev, false);
+          try {
+            history.replaceState({ view: 'reader', articleId: prev.id }, '', `#article-${encodeURIComponent(prev.id)}`);
+          } catch {}
+        }
       } else if (e.key === ']') {
         const { next } = getAdjacentArticles();
-        if (next) openArticle(next, false);
+        if (next) {
+          openArticle(next, false);
+          try {
+            history.replaceState({ view: 'reader', articleId: next.id }, '', `#article-${encodeURIComponent(next.id)}`);
+          } catch {}
+        }
       } else if (e.key === 'j' || e.key === 'J') {
         window.scrollBy({ top: 180, behavior: 'smooth' });
       } else if (e.key === 'k' || e.key === 'K') {
@@ -932,6 +1190,11 @@ function registerServiceWorker() {
 }
 
 async function boot() {
+  if ('scrollRestoration' in history) {
+    try {
+      history.scrollRestoration = 'manual';
+    } catch {}
+  }
   loadLocalState();
   applyPrefs();
   wireEvents();

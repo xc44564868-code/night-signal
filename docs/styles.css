@@ -4,6 +4,7 @@
 [data-theme="warm-ink"] {
   --bg-canvas: #141312;
   --bg-card: #1B1A18;
+  --bg-card-collapsed: #171614;
   --bg-card-hover: #211F1D;
   --bg-reader: #1D1C1A;
   --bg-surface: #24211D;
@@ -25,6 +26,7 @@
 [data-theme="deep-slate"] {
   --bg-canvas: #111317;
   --bg-card: #171A20;
+  --bg-card-collapsed: #14171D;
   --bg-card-hover: #1D2129;
   --bg-reader: #181C23;
   --bg-surface: #1E242E;
@@ -186,7 +188,32 @@ a:hover {
 .masthead-actions {
   display: flex;
   align-items: center;
-  gap: 0.65rem;
+  gap: 0.55rem;
+  flex-wrap: wrap;
+}
+
+.epub-export-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background-color: var(--bg-card);
+  color: var(--text-body);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-sm);
+  padding: 0.44rem 0.78rem;
+  font-size: 0.84rem;
+  font-family: inherit;
+  line-height: 1.25;
+  text-wrap: nowrap;
+  cursor: pointer;
+  transition: background-color 0.16s ease, border-color 0.16s ease, color 0.16s ease;
+}
+
+.epub-export-btn:hover {
+  background-color: var(--bg-card-hover);
+  border-color: var(--accent-primary);
+  color: var(--text-heading);
+  opacity: 1;
 }
 
 .issue-select {
@@ -202,12 +229,15 @@ a:hover {
 }
 
 .issue-select:focus-visible,
+.epub-export-btn:focus-visible,
 .icon-pill:focus-visible,
 .filter-chip:focus-visible,
+.card-collapse-btn:focus-visible,
 .reader-nav-btn:focus-visible,
 .reader-action-btn:focus-visible,
 .seg-btn:focus-visible,
 .utility-btn:focus-visible,
+.complete-return-btn:focus-visible,
 .complete-next-btn:focus-visible,
 .ghost-nav-btn:focus-visible {
   outline: 2px solid var(--accent-primary);
@@ -344,7 +374,12 @@ a:hover {
 }
 
 .article-card.is-completed {
-  opacity: 0.8;
+  opacity: 0.86;
+}
+
+.article-card.is-return-highlight {
+  border-color: var(--accent-primary);
+  box-shadow: 0 0 0 1px var(--accent-primary-soft);
 }
 
 .card-kicker {
@@ -363,6 +398,116 @@ a:hover {
   align-items: center;
   gap: 0.55rem;
   flex-wrap: wrap;
+}
+
+.card-kicker-right {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  flex-shrink: 0;
+}
+
+.card-collapse-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 30px;
+  padding: 0.2rem 0.62rem;
+  background-color: transparent;
+  color: var(--text-muted);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-sm);
+  font-size: 0.75rem;
+  font-family: inherit;
+  line-height: 1.2;
+  cursor: pointer;
+  text-wrap: nowrap;
+  flex-shrink: 0;
+  transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+}
+
+.card-collapse-btn:hover {
+  background-color: var(--bg-surface);
+  color: var(--text-heading);
+  border-color: var(--border-strong);
+}
+
+.card-title-row {
+  display: block;
+}
+
+.compact-read-badge {
+  display: none;
+  align-items: center;
+  gap: 0.22rem;
+  padding: 0.12rem 0.46rem;
+  border-radius: 999px;
+  background-color: var(--accent-secondary-soft);
+  color: var(--accent-secondary);
+  font-size: 0.72rem;
+  line-height: 1.3;
+  text-wrap: nowrap;
+  flex-shrink: 0;
+}
+
+.card-expand-inline-btn {
+  display: none;
+}
+
+/* Collapsed Compact Title Bar */
+.article-card.is-collapsed {
+  padding: 0.52rem 1.05rem;
+  background-color: var(--bg-card-collapsed);
+  border-color: var(--border-subtle);
+  border-radius: var(--radius-sm);
+}
+
+.article-card.is-collapsed:hover,
+.article-card.is-collapsed.is-focused {
+  background-color: var(--bg-card);
+  border-color: var(--border-strong);
+}
+
+.article-card.is-collapsed .card-kicker,
+.article-card.is-collapsed .card-thesis,
+.article-card.is-collapsed .card-footer {
+  display: none;
+}
+
+.article-card.is-collapsed .card-title-row {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  min-height: 30px;
+}
+
+.article-card.is-collapsed.is-completed .compact-read-badge {
+  display: inline-flex;
+}
+
+.article-card.is-collapsed .card-expand-inline-btn {
+  display: inline-flex;
+}
+
+.article-card.is-collapsed .card-title {
+  margin: 0;
+  flex: 1;
+  min-width: 0;
+  font-size: 0.95rem;
+  font-weight: 500;
+  line-height: 1.38;
+  color: var(--text-body);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  text-wrap: nowrap;
+}
+
+.article-card.is-collapsed.is-completed .card-title {
+  color: var(--text-muted);
+}
+
+.article-card.is-collapsed:hover .card-title {
+  color: var(--text-heading);
 }
 
 .card-index {
@@ -975,23 +1120,51 @@ a:hover {
   border-top: 1px solid var(--border-subtle);
 }
 
-.complete-next-btn {
-  width: 100%;
-  background-color: var(--bg-surface);
+.reader-footer-actions {
+  display: flex;
+  align-items: stretch;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+}
+
+.complete-return-btn {
+  flex: 0 0 auto;
+  background-color: var(--accent-primary-soft);
   color: var(--text-heading);
   border: 1px solid var(--accent-primary);
   border-radius: var(--radius-md);
-  padding: 1rem 1.3rem;
-  font-size: 0.96rem;
+  padding: 0.95rem 1.3rem;
+  font-size: 0.95rem;
+  font-weight: 500;
+  font-family: inherit;
+  text-align: center;
+  text-wrap: nowrap;
+  cursor: pointer;
+  transition: background-color 0.16s ease, border-color 0.16s ease;
+}
+
+.complete-return-btn:hover {
+  background-color: var(--bg-surface);
+}
+
+.complete-next-btn {
+  flex: 1 1 260px;
+  background-color: var(--bg-surface);
+  color: var(--text-heading);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-md);
+  padding: 0.95rem 1.25rem;
+  font-size: 0.94rem;
   font-weight: 500;
   font-family: inherit;
   text-align: left;
   cursor: pointer;
-  transition: background-color 0.16s ease;
+  transition: background-color 0.16s ease, border-color 0.16s ease;
 }
 
 .complete-next-btn:hover {
   background-color: var(--accent-primary-soft);
+  border-color: var(--accent-primary);
 }
 
 .reader-prev-next-row {
@@ -1182,8 +1355,52 @@ a:hover {
     padding: 1.4rem 1rem 3.5rem;
   }
 
+  .masthead-actions {
+    width: 100%;
+    gap: 0.45rem;
+  }
+
+  .issue-select {
+    flex: 1 1 auto;
+    min-width: 0;
+    padding: 0.44rem 0.7rem;
+    font-size: 0.83rem;
+  }
+
+  .epub-export-btn {
+    padding: 0.44rem 0.68rem;
+    font-size: 0.82rem;
+  }
+
   .article-card {
     padding: 1.25rem 1.15rem;
+  }
+
+  .article-card.is-collapsed {
+    padding: 0.48rem 0.85rem;
+  }
+
+  .article-card.is-collapsed .card-title {
+    font-size: 0.9rem;
+    line-height: 1.34;
+    text-wrap: wrap;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+  }
+
+  .card-collapse-btn {
+    min-height: 32px;
+    padding: 0.24rem 0.64rem;
+  }
+
+  .reader-footer-actions {
+    flex-direction: column;
+  }
+
+  .complete-return-btn,
+  .complete-next-btn {
+    width: 100%;
   }
 
   .card-title {
