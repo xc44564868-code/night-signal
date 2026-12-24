@@ -98,9 +98,13 @@ h1.chapter-title {
 
 blockquote.thesis-box {
   margin: 0 0 1.5em;
-  padding: 0.75em 1em;
-  border-left: 3px solid rgba(196, 149, 90, 0.75);
-  background-color: rgba(128, 128, 128, 0.08);
+  padding: 0.8em 1.05em;
+  border: 1px solid rgba(196, 149, 90, 0.28);
+  border-left: 4px solid rgba(196, 149, 90, 0.9);
+  border-radius: 0 4px 4px 0;
+  background-color: rgba(128, 128, 128, 0.12);
+  color: inherit;
+  opacity: 1;
   font-size: 0.96em;
   line-height: 1.72;
 }
@@ -139,10 +143,22 @@ li {
 }
 
 blockquote {
-  margin: 1.15em 0;
-  padding: 0.55em 0.95em;
-  border-left: 3px solid rgba(128, 128, 128, 0.45);
-  background-color: rgba(128, 128, 128, 0.06);
+  margin: 1.2em 0;
+  padding: 0.72em 1.02em;
+  border: 1px solid rgba(196, 149, 90, 0.26);
+  border-left: 4px solid rgba(196, 149, 90, 0.85);
+  border-radius: 0 4px 4px 0;
+  background-color: rgba(128, 128, 128, 0.12);
+  color: inherit;
+  opacity: 1;
+}
+
+blockquote p,
+blockquote li,
+blockquote strong,
+blockquote em,
+blockquote cite {
+  color: inherit;
 }
 
 blockquote p:last-child {

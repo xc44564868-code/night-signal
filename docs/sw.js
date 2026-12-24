@@ -6,7 +6,7 @@
  * - LRU pruning keeping the latest 30 issue files in cache
  */
 
-const SHELL_VERSION = 'ns-shell-2026-12-24-03ed6a25';
+const SHELL_VERSION = 'ns-shell-2026-12-25-f78501a0';
 const ISSUE_CACHE = 'ns-issues-v1';
 const MAX_CACHED_ISSUES = 30;
 

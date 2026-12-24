@@ -8,14 +8,21 @@
   --bg-card-hover: #211F1D;
   --bg-reader: #1D1C1A;
   --bg-surface: #24211D;
+  --bg-quote: #28241F;
   --bg-code: #161513;
   --bg-topbar: rgba(20, 19, 18, 0.92);
   --border-subtle: rgba(235, 224, 205, 0.08);
   --border-strong: rgba(235, 224, 205, 0.16);
+  --border-quote: rgba(212, 165, 106, 0.24);
   --text-heading: #E3DCCB;
   --text-body: #C8C1B4;
   --text-muted: #8B8477;
+  --text-quote: #DDD4C3;
+  --text-quote-strong: #EAE2D2;
+  --text-quote-cite: #C4B9A6;
   --accent-primary: #C4955A;
+  --accent-quote: #D4A56A;
+  --link-quote: #E0B47B;
   --accent-primary-soft: rgba(196, 149, 90, 0.14);
   --accent-secondary: #7E9C82;
   --accent-secondary-soft: rgba(126, 156, 130, 0.13);
@@ -30,14 +37,21 @@
   --bg-card-hover: #1D2129;
   --bg-reader: #181C23;
   --bg-surface: #1E242E;
+  --bg-quote: #222936;
   --bg-code: #13161B;
   --bg-topbar: rgba(17, 19, 23, 0.92);
   --border-subtle: rgba(215, 226, 245, 0.07);
   --border-strong: rgba(215, 226, 245, 0.15);
+  --border-quote: rgba(132, 172, 210, 0.24);
   --text-heading: #DDE3EE;
   --text-body: #C1C8D4;
   --text-muted: #7E8798;
+  --text-quote: #D6DFEC;
+  --text-quote-strong: #E6EDF7;
+  --text-quote-cite: #B8C5D8;
   --accent-primary: #6E94B8;
+  --accent-quote: #84ACD2;
+  --link-quote: #98BEE2;
   --accent-primary-soft: rgba(110, 148, 184, 0.15);
   --accent-secondary: #689D94;
   --accent-secondary-soft: rgba(104, 157, 148, 0.14);
@@ -849,11 +863,12 @@ a:hover {
 
 .article-thesis {
   margin: 0;
-  padding: 1rem 1.25rem;
-  background-color: var(--bg-surface);
-  border-left: 3px solid var(--accent-primary);
+  padding: 1.05rem 1.3rem;
+  background-color: var(--bg-quote);
+  border: 1px solid var(--border-quote);
+  border-left: 4px solid var(--accent-quote);
   border-radius: 0 var(--radius-sm) var(--radius-sm) 0;
-  color: var(--text-heading);
+  color: var(--text-quote-strong);
   font-size: 0.98rem;
   line-height: 1.8;
 }
@@ -949,16 +964,67 @@ a:hover {
 
 .article-prose blockquote,
 .chamber-prose blockquote {
-  margin: 1.5em 0;
-  padding: 0.75rem 1.15rem;
-  border-left: 2px solid var(--border-strong);
-  background-color: var(--bg-card);
+  margin: 1.55em 0;
+  padding: 0.95rem 1.25rem;
+  border: 1px solid var(--border-quote);
+  border-left: 4px solid var(--accent-quote);
+  background-color: var(--bg-quote);
   border-radius: 0 var(--radius-sm) var(--radius-sm) 0;
-  color: var(--text-muted);
+  color: var(--text-quote);
+}
+
+.article-prose blockquote p,
+.article-prose blockquote li,
+.chamber-prose blockquote p,
+.chamber-prose blockquote li {
+  color: var(--text-quote);
+}
+
+.article-prose blockquote ul,
+.article-prose blockquote ol,
+.chamber-prose blockquote ul,
+.chamber-prose blockquote ol {
+  margin: 0.55em 0 0.75em;
+  padding-left: 1.45em;
+}
+
+.article-prose blockquote strong,
+.article-prose blockquote em,
+.chamber-prose blockquote strong,
+.chamber-prose blockquote em {
+  color: var(--text-quote-strong);
+}
+
+.article-prose blockquote a,
+.chamber-prose blockquote a {
+  color: var(--link-quote);
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+
+.article-prose blockquote cite,
+.article-prose blockquote footer,
+.chamber-prose blockquote cite,
+.chamber-prose blockquote footer {
+  display: block;
+  margin-top: 0.6em;
+  font-size: 0.88em;
+  font-style: normal;
+  color: var(--text-quote-cite);
+}
+
+.article-prose blockquote code,
+.chamber-prose blockquote code {
+  background-color: var(--bg-code);
+  color: var(--text-quote-strong);
 }
 
 .article-prose blockquote p:last-child,
-.chamber-prose blockquote p:last-child {
+.article-prose blockquote ul:last-child,
+.article-prose blockquote ol:last-child,
+.chamber-prose blockquote p:last-child,
+.chamber-prose blockquote ul:last-child,
+.chamber-prose blockquote ol:last-child {
   margin-bottom: 0;
 }
 
@@ -1417,5 +1483,10 @@ a:hover {
 
   .chamber {
     padding: 1.15rem 1.1rem;
+  }
+
+  .article-prose blockquote,
+  .chamber-prose blockquote {
+    padding: 0.85rem 1rem;
   }
 }

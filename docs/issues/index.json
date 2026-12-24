@@ -1,7 +1,26 @@
 {
-  "updated_at": "2026-12-24 15:36:22",
-  "latest": "2026-12-24",
+  "updated_at": "2026-12-25 07:22:23",
+  "latest": "2026-12-25",
   "issues": [
+    {
+      "date": "2026-12-25",
+      "file": "2026-12-25.json",
+      "issue_title": "NightSignal 深度特刊 · 2026-12-25",
+      "editor_note": "圣诞夜特刊精选 30 篇海外一手深度长文与开源实战拆解：从 AI 围墙花园与 Context 资产化、本地端侧视觉与 4.8GB 26B 推理压缩，到 AI 检测器误报调查、YC 百万行代码转型，以及概率推理与平台权力演化。全站已同步升级暗色护眼引用块对比度，调暗灯光，安心慢读。",
+      "article_count": 30,
+      "total_read_min": 327,
+      "category_counts": {
+        "playbooks": 7,
+        "builders": 8,
+        "engineering": 8,
+        "cognition": 7
+      },
+      "genre_counts": {
+        "essay": 19,
+        "playbook": 11
+      },
+      "version_hash": "f78501a0"
+    },
     {
       "date": "2026-12-24",
       "file": "2026-12-24.json",
