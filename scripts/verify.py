@@ -735,7 +735,7 @@ def check_http_smoke(r: CheckRunner, issue_dates: list[str]) -> None:
 
 
 def main() -> int:
-    expected_date = os.environ.get("NS_VERIFY_DATE", "2026-12-26")
+    expected_date = os.environ.get("NS_VERIFY_DATE", "2026-12-27")
     r = CheckRunner()
     print("=== NightSignal v2.2 Verification Oracle ===")
     check_python_and_yaml(r)

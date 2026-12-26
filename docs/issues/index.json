@@ -1,7 +1,26 @@
 {
-  "updated_at": "2026-12-26 10:06:54",
-  "latest": "2026-12-26",
+  "updated_at": "2026-12-27 07:38:09",
+  "latest": "2026-12-27",
   "issues": [
+    {
+      "date": "2026-12-27",
+      "file": "2026-12-27.json",
+      "issue_title": "NightSignal 深度特刊 · 2026-12-27",
+      "editor_note": "2026-12-27 精选 40 篇海外一手深度长文、实战项目拆解与一线社区交锋，延续「用 Token 创造真实价值」与「实用技巧、变现项目、高效学习优先」编辑口径：收录 14 篇 Google/Gemini 与 OpenAI/GPT 生态一线实操（全双工实时视频与多模态成本账、Gemini 重返前沿、Google Antigravity 生态效率插件、ADK/MCP 供应链与决策 UI、ChatGPT 金融与游戏开发实战及 AI 科研人类监督），搭配 26 篇开源爆款变现、反直觉学习方法与轻量实用工程思考，硬核工程严控至 12.5%。调暗灯光，安心慢读。",
+      "article_count": 40,
+      "total_read_min": 315,
+      "category_counts": {
+        "playbooks": 14,
+        "builders": 13,
+        "engineering": 5,
+        "cognition": 8
+      },
+      "genre_counts": {
+        "essay": 23,
+        "playbook": 17
+      },
+      "version_hash": "e73e358d"
+    },
     {
       "date": "2026-12-26",
       "file": "2026-12-26.json",
