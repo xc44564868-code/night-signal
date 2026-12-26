@@ -1,7 +1,26 @@
 {
-  "updated_at": "2026-12-25 07:22:23",
-  "latest": "2026-12-25",
+  "updated_at": "2026-12-26 10:06:54",
+  "latest": "2026-12-26",
   "issues": [
+    {
+      "date": "2026-12-26",
+      "file": "2026-12-26.json",
+      "issue_title": "NightSignal 深度特刊 · 2026-12-26",
+      "editor_note": "2026-12-26 扩容 40 篇年度实战特刊，紧扣「用 Token 创造真实价值」与「搞钱、学习、实用技巧优先」：包含 15 篇 Google/Gemini 与 OpenAI/GPT 生态一线实操（60 条官方高阶技巧、ChatGPT 智能界面与临时对话、Codex 零代码造软件与小微财富公司自动化、Gemini API 实时纠偏与 GCP 封号避坑），搭配 25 篇多元开源变现工具、高效学习与深度认知长文，工程硬核占比严控至 12.5%。全站网页端与全部 4 期微信读书 EPUB 引用块已彻底重修至高可读对比度，调暗灯光，安心慢读。",
+      "article_count": 40,
+      "total_read_min": 402,
+      "category_counts": {
+        "playbooks": 14,
+        "builders": 13,
+        "engineering": 5,
+        "cognition": 8
+      },
+      "genre_counts": {
+        "essay": 25,
+        "playbook": 15
+      },
+      "version_hash": "ba16de14"
+    },
     {
       "date": "2026-12-25",
       "file": "2026-12-25.json",

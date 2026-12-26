@@ -510,6 +510,23 @@ async def main_async(args: argparse.Namespace) -> int:
         except Exception:
             seen_index = {}
 
+    # Also load all canonical URLs and IDs from published docs/issues/*.json as an absolute dedup wall
+    published_cids: set[str] = set()
+    published_urls: set[str] = set()
+    issues_dir = ROOT_DIR / "docs" / "issues"
+    if issues_dir.exists():
+        for ip in sorted(issues_dir.glob("20*.json")):
+            try:
+                idata = json.loads(ip.read_text(encoding="utf-8"))
+                for art in idata.get("articles") or []:
+                    if art.get("id"):
+                        published_cids.add(str(art["id"]))
+                    cu = canonicalize_url(art.get("url") or "")
+                    if cu:
+                        published_urls.add(cu)
+            except Exception:
+                pass
+
     clusters = cluster_items(raw_items)
     stats: Counter[str] = Counter()
     stats["raw_items"] = len(raw_items)
@@ -517,13 +534,16 @@ async def main_async(args: argparse.Namespace) -> int:
 
     eligible: list[dict[str, Any]] = []
     for cl in clusters:
+        if cl["cid"] in published_cids or cl["canonical_url"] in published_urls:
+            stats["skipped_published"] += 1
+            continue
         rec = seen_index.get(cl["cid"])
         if rec:
             status = rec.get("status")
             if status == "published":
                 stats["skipped_published"] += 1
                 continue
-            if status == "rejected":
+            if status == "rejected" and not args.include_rejected:
                 prev_pts = int(rec.get("max_points") or 0)
                 cur_pts = max(cl["hn_points"], cl["lobsters_score"], cl["github_stars"])
                 if not (cur_pts >= 120 and cur_pts > prev_pts):
@@ -618,6 +638,7 @@ def parse_args() -> argparse.Namespace:
     p.add_argument("--state", default="data/state/seen_index.json")
     p.add_argument("--workspace", default="data/workspace")
     p.add_argument("--timeout", type=float, default=15.0)
+    p.add_argument("--include-rejected", action="store_true", help="Re-evaluate previously rejected (unpublished) candidates")
     return p.parse_args()
 
 

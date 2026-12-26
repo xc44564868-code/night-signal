@@ -8,21 +8,22 @@
   --bg-card-hover: #211F1D;
   --bg-reader: #1D1C1A;
   --bg-surface: #24211D;
-  --bg-quote: #28241F;
-  --bg-code: #161513;
+  --bg-quote: #2E2923;
+  --bg-code: #1B1815;
   --bg-topbar: rgba(20, 19, 18, 0.92);
   --border-subtle: rgba(235, 224, 205, 0.08);
   --border-strong: rgba(235, 224, 205, 0.16);
-  --border-quote: rgba(212, 165, 106, 0.24);
+  --border-quote: #4A4035;
   --text-heading: #E3DCCB;
   --text-body: #C8C1B4;
   --text-muted: #8B8477;
-  --text-quote: #DDD4C3;
-  --text-quote-strong: #EAE2D2;
-  --text-quote-cite: #C4B9A6;
+  --text-card-thesis: #DDD5C7;
+  --text-quote: #EFE7D8;
+  --text-quote-strong: #F7F1E5;
+  --text-quote-cite: #EBE2D2;
   --accent-primary: #C4955A;
-  --accent-quote: #D4A56A;
-  --link-quote: #E0B47B;
+  --accent-quote: #E0AE6E;
+  --link-quote: #F9E3B8;
   --accent-primary-soft: rgba(196, 149, 90, 0.14);
   --accent-secondary: #7E9C82;
   --accent-secondary-soft: rgba(126, 156, 130, 0.13);
@@ -37,21 +38,22 @@
   --bg-card-hover: #1D2129;
   --bg-reader: #181C23;
   --bg-surface: #1E242E;
-  --bg-quote: #222936;
-  --bg-code: #13161B;
+  --bg-quote: #273040;
+  --bg-code: #171D28;
   --bg-topbar: rgba(17, 19, 23, 0.92);
   --border-subtle: rgba(215, 226, 245, 0.07);
   --border-strong: rgba(215, 226, 245, 0.15);
-  --border-quote: rgba(132, 172, 210, 0.24);
+  --border-quote: #3D4B63;
   --text-heading: #DDE3EE;
   --text-body: #C1C8D4;
   --text-muted: #7E8798;
-  --text-quote: #D6DFEC;
-  --text-quote-strong: #E6EDF7;
-  --text-quote-cite: #B8C5D8;
+  --text-card-thesis: #D5DDEA;
+  --text-quote: #EBF1FA;
+  --text-quote-strong: #F5F9FF;
+  --text-quote-cite: #E4EDF9;
   --accent-primary: #6E94B8;
-  --accent-quote: #84ACD2;
-  --link-quote: #98BEE2;
+  --accent-quote: #8BB9E6;
+  --link-quote: #DDEEFD;
   --accent-primary-soft: rgba(110, 148, 184, 0.15);
   --accent-secondary: #689D94;
   --accent-secondary-soft: rgba(104, 157, 148, 0.14);
@@ -388,7 +390,11 @@ a:hover {
 }
 
 .article-card.is-completed {
-  opacity: 0.86;
+  opacity: 1;
+}
+
+.article-card.is-completed:not(.is-collapsed) .card-kicker {
+  opacity: 0.85;
 }
 
 .article-card.is-return-highlight {
@@ -581,11 +587,13 @@ a:hover {
 
 .card-thesis {
   margin: 0 0 1.1rem;
-  padding: 0.15rem 0 0.15rem 0.95rem;
-  border-left: 2px solid var(--accent-primary);
-  color: var(--text-body);
+  padding: 0.2rem 0 0.2rem 0.95rem;
+  border-left: 3px solid var(--accent-quote);
+  color: var(--text-card-thesis);
   font-size: 0.94rem;
   line-height: 1.75;
+  opacity: 1;
+  font-style: normal;
 }
 
 .card-footer {
@@ -861,16 +869,88 @@ a:hover {
   margin-bottom: 1.4rem;
 }
 
-.article-thesis {
+.article-thesis,
+.thesis-box,
+.quote,
+.callout,
+.summary,
+.lead {
   margin: 0;
   padding: 1.05rem 1.3rem;
   background-color: var(--bg-quote);
   border: 1px solid var(--border-quote);
   border-left: 4px solid var(--accent-quote);
   border-radius: 0 var(--radius-sm) var(--radius-sm) 0;
-  color: var(--text-quote-strong);
+  color: var(--text-quote);
   font-size: 0.98rem;
   line-height: 1.8;
+  opacity: 1;
+  font-style: normal;
+}
+
+.article-thesis p,
+.article-thesis li,
+.article-thesis span,
+.article-thesis em,
+.article-thesis i,
+.article-thesis q,
+.article-thesis figcaption,
+.thesis-box p,
+.thesis-box li,
+.thesis-box span,
+.thesis-box em,
+.thesis-box i,
+.quote p,
+.quote li,
+.quote span,
+.quote em,
+.quote i,
+.callout p,
+.callout li,
+.callout span,
+.callout em,
+.callout i,
+.summary p,
+.summary span,
+.lead p,
+.lead span {
+  color: var(--text-quote);
+  opacity: 1;
+  font-style: normal;
+}
+
+.article-thesis strong,
+.thesis-box strong,
+.quote strong,
+.callout strong,
+.summary strong,
+.lead strong {
+  color: var(--text-quote-strong);
+  opacity: 1;
+  font-style: normal;
+  font-weight: 600;
+}
+
+.article-thesis cite,
+.thesis-box cite,
+.quote cite,
+.callout cite {
+  color: var(--text-quote-cite);
+  opacity: 1;
+  font-style: normal;
+}
+
+.article-thesis a,
+.thesis-box a,
+.quote a,
+.callout a,
+.summary a,
+.lead a {
+  color: var(--link-quote);
+  opacity: 1;
+  font-style: normal;
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
 }
 
 .mobile-toc {
@@ -962,24 +1042,48 @@ a:hover {
   margin-bottom: 0.55em;
 }
 
+blockquote,
 .article-prose blockquote,
 .chamber-prose blockquote {
   margin: 1.55em 0;
-  padding: 0.95rem 1.25rem;
+  padding: 1rem 1.25rem;
   border: 1px solid var(--border-quote);
   border-left: 4px solid var(--accent-quote);
   background-color: var(--bg-quote);
   border-radius: 0 var(--radius-sm) var(--radius-sm) 0;
   color: var(--text-quote);
+  opacity: 1;
+  font-style: normal;
 }
 
+blockquote p,
+blockquote li,
+blockquote span,
+blockquote em,
+blockquote i,
+blockquote q,
+blockquote figcaption,
 .article-prose blockquote p,
 .article-prose blockquote li,
+.article-prose blockquote span,
+.article-prose blockquote em,
+.article-prose blockquote i,
+.article-prose blockquote q,
+.article-prose blockquote figcaption,
 .chamber-prose blockquote p,
-.chamber-prose blockquote li {
+.chamber-prose blockquote li,
+.chamber-prose blockquote span,
+.chamber-prose blockquote em,
+.chamber-prose blockquote i,
+.chamber-prose blockquote q,
+.chamber-prose blockquote figcaption {
   color: var(--text-quote);
+  opacity: 1;
+  font-style: normal;
 }
 
+blockquote ul,
+blockquote ol,
 .article-prose blockquote ul,
 .article-prose blockquote ol,
 .chamber-prose blockquote ul,
@@ -988,37 +1092,63 @@ a:hover {
   padding-left: 1.45em;
 }
 
+blockquote strong,
+blockquote b,
 .article-prose blockquote strong,
-.article-prose blockquote em,
+.article-prose blockquote b,
 .chamber-prose blockquote strong,
-.chamber-prose blockquote em {
+.chamber-prose blockquote b {
   color: var(--text-quote-strong);
+  opacity: 1;
+  font-style: normal;
+  font-weight: 600;
 }
 
+blockquote a,
 .article-prose blockquote a,
 .chamber-prose blockquote a {
   color: var(--link-quote);
+  opacity: 1;
+  font-style: normal;
   text-decoration: underline;
   text-underline-offset: 0.2em;
 }
 
+blockquote cite,
+blockquote footer,
 .article-prose blockquote cite,
 .article-prose blockquote footer,
 .chamber-prose blockquote cite,
 .chamber-prose blockquote footer {
   display: block;
   margin-top: 0.6em;
-  font-size: 0.88em;
+  font-size: 0.9em;
   font-style: normal;
+  opacity: 1;
   color: var(--text-quote-cite);
 }
 
+blockquote code,
 .article-prose blockquote code,
 .chamber-prose blockquote code {
   background-color: var(--bg-code);
   color: var(--text-quote-strong);
+  opacity: 1;
+  font-style: normal;
 }
 
+.article-prose q,
+.chamber-prose q,
+.article-prose figcaption,
+.chamber-prose figcaption {
+  color: var(--text-quote);
+  opacity: 1;
+  font-style: normal;
+}
+
+blockquote p:last-child,
+blockquote ul:last-child,
+blockquote ol:last-child,
 .article-prose blockquote p:last-child,
 .article-prose blockquote ul:last-child,
 .article-prose blockquote ol:last-child,

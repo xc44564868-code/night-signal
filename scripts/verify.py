@@ -226,6 +226,81 @@ def check_frontend_xss(r: CheckRunner) -> None:
         r.ok("Frontend XSS static check", "escapeHtml + URL protocol whitelist verified; zero raw innerHTML injection")
 
 
+def _hex_to_luminance(hex_color: str) -> float:
+    h = hex_color.strip().lstrip("#")
+    if len(h) == 3:
+        h = "".join(ch * 2 for ch in h)
+    r, g, b = (int(h[i : i + 2], 16) / 255.0 for i in (0, 2, 4))
+    lin = [v / 12.92 if v <= 0.03928 else ((v + 0.055) / 1.055) ** 2.4 for v in (r, g, b)]
+    return 0.2126 * lin[0] + 0.7152 * lin[1] + 0.0722 * lin[2]
+
+
+def _contrast_ratio(fg_hex: str, bg_hex: str) -> float:
+    l1 = _hex_to_luminance(fg_hex)
+    l2 = _hex_to_luminance(bg_hex)
+    return (max(l1, l2) + 0.05) / (min(l1, l2) + 0.05)
+
+
+def check_quote_contrast_and_cache_bust(r: CheckRunner) -> None:
+    css_text = (DOCS_DIR / "styles.css").read_text(encoding="utf-8")
+    html_text = (DOCS_DIR / "index.html").read_text(encoding="utf-8")
+
+    # 1. Verify cache-busting query string on CSS & JS
+    cb_errs: list[str] = []
+    if not re.search(r'href="\./styles\.css\?v=\d+"', html_text):
+        cb_errs.append("docs/index.html missing ?v= cache-buster on ./styles.css")
+    if not re.search(r'src="\./app\.js\?v=\d+"', html_text):
+        cb_errs.append("docs/index.html missing ?v= cache-buster on ./app.js")
+    if cb_errs:
+        r.fail("Static asset cache-busting", "; ".join(cb_errs))
+    else:
+        r.ok("Static asset cache-busting", "index.html loads ./styles.css?v=... and ./app.js?v=...")
+
+    # 2. Extract CSS custom properties for both themes and verify >= 11.0:1 contrast on all quote text
+    theme_blocks = {
+        "warm-ink": re.search(r':root,\s*\[data-theme="warm-ink"\]\s*\{([^}]*)\}', css_text, re.DOTALL),
+        "deep-slate": re.search(r'\[data-theme="deep-slate"\]\s*\{([^}]*)\}', css_text, re.DOTALL),
+    }
+    contrast_errs: list[str] = []
+    summary_parts: list[str] = []
+
+    for theme_name, m in theme_blocks.items():
+        if not m:
+            contrast_errs.append(f"missing CSS theme block {theme_name}")
+            continue
+        vars_map = dict(re.findall(r"(--[a-z0-9-]+)\s*:\s*(#[0-9a-fA-F]{3,6})\s*;", m.group(1)))
+        bg_quote = vars_map.get("--bg-quote", "")
+        bg_card = vars_map.get("--bg-card", "")
+        bg_code = vars_map.get("--bg-code", "")
+        checks = [
+            ("text-quote", vars_map.get("--text-quote", ""), bg_quote),
+            ("text-quote-strong", vars_map.get("--text-quote-strong", ""), bg_quote),
+            ("text-quote-cite", vars_map.get("--text-quote-cite", ""), bg_quote),
+            ("link-quote", vars_map.get("--link-quote", ""), bg_quote),
+            ("quote-code", vars_map.get("--text-quote-strong", ""), bg_code),
+            ("card-thesis", vars_map.get("--text-card-thesis", ""), bg_card),
+        ]
+        min_cr = 99.0
+        for label, fg, bg in checks:
+            if not fg or not bg:
+                contrast_errs.append(f"{theme_name}:{label} missing hex variable")
+                continue
+            cr = _contrast_ratio(fg, bg)
+            min_cr = min(min_cr, cr)
+            if cr < 11.0:
+                contrast_errs.append(f"{theme_name}:{label} {fg}/{bg} = {cr:.2f}:1 (< 11.0:1)")
+        summary_parts.append(f"{theme_name} min={min_cr:.2f}:1")
+
+    for req_rule in ("font-style: normal;", "opacity: 1;", ".article-prose blockquote span"):
+        if req_rule not in css_text:
+            contrast_errs.append(f"styles.css missing required quote clarity rule '{req_rule}'")
+
+    if contrast_errs:
+        r.fail("Web quote high-contrast check", "; ".join(contrast_errs[:8]))
+    else:
+        r.ok("Web quote high-contrast check", "All quote/thesis elements >= 11:1 (" + ", ".join(summary_parts) + ")")
+
+
 def check_collapse_and_return_features(r: CheckRunner) -> None:
     html_text = (DOCS_DIR / "index.html").read_text(encoding="utf-8")
     css_text = (DOCS_DIR / "styles.css").read_text(encoding="utf-8")
@@ -449,6 +524,18 @@ def check_published_issues_and_dedup(r: CheckRunner, expected_date: str) -> list
     for d in all_dates:
         if d == "2026-12-23":
             articles_by_date[d] = _validate_single_issue(r, d, entries, 18, 22, 2)
+        elif d >= "2026-12-26":
+            arts = _validate_single_issue(r, d, entries, 38, 42, 4)
+            articles_by_date[d] = arts
+            if arts:
+                cats = Counter(a.get("category") for a in arts)
+                eng_n = cats.get("engineering", 0)
+                if not (4 <= eng_n <= 5):
+                    r.fail(f"Issue {d} quota balance", f"engineering={eng_n} (expected 4..5) | counts={dict(cats)}")
+                elif cats.get("builders", 0) < 12 or cats.get("playbooks", 0) < 12 or cats.get("cognition", 0) < 8:
+                    r.fail(f"Issue {d} quota balance", f"builders/playbooks/cognition below target | counts={dict(cats)}")
+                else:
+                    r.ok(f"Issue {d} quota balance", f"counts={dict(cats)} (engineering tightly capped at {eng_n})")
         else:
             articles_by_date[d] = _validate_single_issue(r, d, entries, 28, 32, 4)
 
@@ -547,27 +634,51 @@ def check_epub_packages(r: CheckRunner, issue_dates: list[str]) -> None:
                 if body_block and re.search(r"\b(?:background(?:-color)?|color)\s*:", body_block.group(1), flags=re.IGNORECASE):
                     r.fail(f"EPUB {d}", "style.css hardcodes background/color on body (conflicts with WeRead themes)")
                     continue
+                if re.search(r"rgba\s*\(", css_text, flags=re.IGNORECASE):
+                    r.fail(f"EPUB {d}", "style.css contains forbidden rgba(...) (breaks WeRead themes)")
+                    continue
+                if re.search(r"opacity\s*:\s*0?\.\d+", css_text, flags=re.IGNORECASE):
+                    r.fail(f"EPUB {d}", "style.css contains forbidden opacity < 1 (dims text in WeRead)")
+                    continue
+                non_trans_bg = [
+                    val.strip()
+                    for val in re.findall(r"background(?:-color)?\s*:\s*([^;}\n]+)", css_text, flags=re.IGNORECASE)
+                    if val.strip().lower() != "transparent"
+                ]
+                if non_trans_bg:
+                    r.fail(f"EPUB {d}", f"style.css contains non-transparent background: {non_trans_bg[:3]}")
+                    continue
+                if ".ns-quote" not in css_text or ".thesis-box" not in css_text:
+                    r.fail(f"EPUB {d}", "style.css missing .ns-quote or .thesis-box rules")
+                    continue
 
                 chap_files = sorted(n for n in names if re.match(r"^OEBPS/chap_\d+\.xhtml$", n))
                 if len(chap_files) != expected_articles:
                     r.fail(f"EPUB {d}", f"Chapter count {len(chap_files)} != article count {expected_articles}")
                     continue
 
-                # Strict XML parse check on every XML / OPF / NCX / XHTML inside the EPUB
+                # Strict XML parse check + ban native <blockquote> in chapters/cover
                 xml_errors: list[str] = []
+                raw_bq_files: list[str] = []
                 for nm in sorted(names):
                     if nm.endswith((".xml", ".opf", ".ncx", ".xhtml")):
+                        raw_bytes = zf.read(nm)
                         try:
-                            ET.fromstring(zf.read(nm))
+                            ET.fromstring(raw_bytes)
                         except ET.ParseError as exc:
                             xml_errors.append(f"{nm}: {exc}")
+                        if nm.endswith(".xhtml") and b"<blockquote" in raw_bytes.lower():
+                            raw_bq_files.append(nm)
                 if xml_errors:
                     r.fail(f"EPUB {d} XML", "; ".join(xml_errors[:5]))
+                    continue
+                if raw_bq_files:
+                    r.fail(f"EPUB {d} WeRead quotes", f"Native <blockquote> found in: {', '.join(raw_bq_files[:5])}")
                     continue
 
                 r.ok(
                     f"EPUB {d}",
-                    f"Valid WeRead EPUB | {len(chap_files)} chapters | {round(size_bytes / 1024, 1)} KB | mimetype STORED | all XML valid",
+                    f"Valid WeRead EPUB | {len(chap_files)} chapters | {round(size_bytes / 1024, 1)} KB | mimetype STORED | zero rgba/opaque-bg/blockquote | all XML valid",
                 )
         except Exception as exc:
             r.fail(f"EPUB {d}", str(exc))
@@ -624,11 +735,12 @@ def check_http_smoke(r: CheckRunner, issue_dates: list[str]) -> None:
 
 
 def main() -> int:
-    expected_date = os.environ.get("NS_VERIFY_DATE", "2026-12-25")
+    expected_date = os.environ.get("NS_VERIFY_DATE", "2026-12-26")
     r = CheckRunner()
-    print("=== NightSignal v2.1 Verification Oracle ===")
+    print("=== NightSignal v2.2 Verification Oracle ===")
     check_python_and_yaml(r)
     check_optical_colors(r)
+    check_quote_contrast_and_cache_bust(r)
     check_pages_paths(r)
     check_forbidden_terms_and_secrets(r)
     check_frontend_xss(r)

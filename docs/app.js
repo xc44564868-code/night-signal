@@ -9,7 +9,7 @@ import {
   getAllShelfArticles,
   removeArticleFromShelf,
   saveArticleToShelf,
-} from './db.js';
+} from './db.js?v=20261226';
 
 const CATEGORY_LABELS = {
   playbooks: 'AI 应用与玩法',
@@ -1185,7 +1185,12 @@ function highlightFocusedCard(cards) {
 
 function registerServiceWorker() {
   if ('serviceWorker' in navigator && (window.location.protocol === 'https:' || window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1')) {
-    navigator.serviceWorker.register('./sw.js', { scope: './' }).catch(() => {});
+    navigator.serviceWorker
+      .register('./sw.js?v=20261226', { scope: './', updateViaCache: 'none' })
+      .then((reg) => {
+        reg.update().catch(() => {});
+      })
+      .catch(() => {});
   }
 }
 

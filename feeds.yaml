@@ -5,10 +5,10 @@ settings:
   user_agent: "NightSignalBot/2.0 (+https://github.com/xc44564868-code/night-signal)"
   timeout_seconds: 15
   max_concurrency: 8
-  default_target_articles: 30
-  default_hours: 48
-  default_hn_hours: 48
-  default_github_days: 21
+  default_target_articles: 40
+  default_hours: 72
+  default_hn_hours: 72
+  default_github_days: 28
 
 rss_feeds:
   # ==================== 技术深水区与大神实战 (engineering) ====================
@@ -145,6 +145,36 @@ rss_feeds:
     category: playbooks
     enabled: true
 
+  - id: google_ai_blog
+    name: "Google AI Blog"
+    url: "https://blog.google/technology/ai/rss/"
+    category: playbooks
+    enabled: true
+
+  - id: google_dev_blog
+    name: "Google Developers Blog"
+    url: "https://developers.googleblog.com/feeds/posts/default/"
+    category: playbooks
+    enabled: true
+
+  - id: openai_news
+    name: "OpenAI News & Guides"
+    url: "https://openai.com/news/rss.xml"
+    category: playbooks
+    enabled: true
+
+  - id: addy_osmani
+    name: "Elevate (Addy Osmani)"
+    url: "https://addyo.substack.com/feed"
+    category: playbooks
+    enabled: true
+
+  - id: huggingface_blog
+    name: "Hugging Face Blog"
+    url: "https://huggingface.co/blog/feed.xml"
+    category: playbooks
+    enabled: true
+
   # ==================== 爆款项目与创造价值/变现 (builders) ====================
   - id: lennys_newsletter
     name: "Lenny's Newsletter"
@@ -173,6 +203,18 @@ rss_feeds:
   - id: stratechery
     name: "Stratechery (Ben Thompson)"
     url: "https://stratechery.com/feed/"
+    category: builders
+    enabled: true
+
+  - id: arvid_kahl
+    name: "The Bootstrapped Founder (Arvid Kahl)"
+    url: "https://thebootstrappedfounder.com/feed/"
+    category: builders
+    enabled: true
+
+  - id: justin_jackson
+    name: "Justin Jackson (Indie SaaS)"
+    url: "https://justinjackson.ca/feed"
     category: builders
     enabled: true
 
@@ -256,6 +298,24 @@ rss_feeds:
     category: cognition
     enabled: true
 
+  - id: scott_young
+    name: "Scott H. Young (Ultralearning)"
+    url: "https://www.scotthyoung.com/blog/feed/"
+    category: cognition
+    enabled: true
+
+  - id: cal_newport
+    name: "Cal Newport (Deep Work)"
+    url: "https://calnewport.com/blog/feed/"
+    category: cognition
+    enabled: true
+
+  - id: maggie_appleton
+    name: "Maggie Appleton (Tools for Thought)"
+    url: "https://maggieappleton.com/rss.xml"
+    category: cognition
+    enabled: true
+
 # ==================== 社区与开源爆款多通道采集 ====================
 hn_algolia:
   enabled: true
@@ -263,10 +323,19 @@ hn_algolia:
     min_points: 80
     hits_per_page: 50
   ai_targeted:
-    min_points: 35
-    min_comments: 12
+    min_points: 30
+    min_comments: 10
     hits_per_page: 25
     queries:
+      - "Gemini"
+      - "NotebookLM"
+      - "AI Studio"
+      - "Gemini CLI"
+      - "ChatGPT"
+      - "OpenAI"
+      - "Codex"
+      - "Deep Research"
+      - "GPT"
       - "Claude"
       - "MCP"
       - "Agent"
@@ -274,12 +343,13 @@ hn_algolia:
       - "LLM"
       - "Cursor"
       - "Show HN AI"
-      - "Gemini"
-      - "Codex"
       - "workflow automation"
+      - "SaaS solo founder"
+      - "bootstrapped"
+      - "learning AI"
   max_comments_per_item: 10
   min_comment_chars: 150
-  max_items_to_enrich: 60
+  max_items_to_enrich: 110
 
 lobsters_json:
   enabled: true
@@ -294,10 +364,12 @@ lobsters_json:
 
 github_search:
   enabled: true
-  min_stars: 90
+  min_stars: 80
   per_query_limit: 12
-  max_total_repos: 25
+  max_total_repos: 40
   queries:
+    - "(gemini OR notebooklm OR \"ai studio\") in:name,description,topics"
+    - "(openai OR chatgpt OR codex OR gpt) (agent OR tool OR app OR workflow OR cli) in:name,description,topics"
     - "(agent OR mcp OR claude OR codex) in:name,description,topics"
     - "(prompt OR workflow OR skill OR cli) ai in:name,description,topics"
     - "(llm OR automation) (tool OR app OR assistant) in:name,description,topics"

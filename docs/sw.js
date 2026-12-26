@@ -1,21 +1,21 @@
 /**
  * NightSignal Service Worker
  * - Strict relative ./ paths for GitHub Pages subpath hosting
- * - Network-First (with timeout fallback) for ./issues/index.json
- * - Stale-While-Revalidate for shell assets & issue JSONs
- * - LRU pruning keeping the latest 30 issue files in cache
+ * - Network-First (with timeout fallback) for HTML, CSS, JS, and ./issues/index.json
+ *   so style and UI updates reach returning mobile/desktop readers immediately
+ * - Stale-While-Revalidate + 30-issue LRU for immutable issue JSONs
  */
 
-const SHELL_VERSION = 'ns-shell-2026-12-25-f78501a0';
+const SHELL_VERSION = 'ns-shell-2026-12-26-ba16de14';
 const ISSUE_CACHE = 'ns-issues-v1';
 const MAX_CACHED_ISSUES = 30;
 
 const SHELL_ASSETS = [
   './',
   './index.html',
-  './styles.css',
-  './app.js',
-  './db.js',
+  './styles.css?v=20261226',
+  './app.js?v=20261226',
+  './db.js?v=20261226',
   './manifest.webmanifest',
   './icons/icon.svg',
   './icons/icon-192.png',
@@ -46,7 +46,7 @@ self.addEventListener('activate', (event) => {
   );
 });
 
-async function fetchWithTimeout(request, ms = 4500) {
+async function fetchWithTimeout(request, ms = 4000) {
   const ctrl = new AbortController();
   const timer = setTimeout(() => ctrl.abort(), ms);
   try {
@@ -119,7 +119,33 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  // Stale-While-Revalidate for app shell assets
+  // Network-First for HTML/CSS/JS shell assets so style updates take effect immediately
+  const isShellCode =
+    req.mode === 'navigate' ||
+    url.pathname.endsWith('/') ||
+    /\.(?:html|css|js)$/i.test(url.pathname);
+
+  if (isShellCode) {
+    event.respondWith(
+      (async () => {
+        const cache = await caches.open(SHELL_VERSION);
+        try {
+          const fresh = await fetchWithTimeout(req, 3500);
+          if (fresh && fresh.ok) {
+            cache.put(req, fresh.clone());
+          }
+          return fresh;
+        } catch {
+          const cached = await cache.match(req);
+          if (cached) return cached;
+          return (await caches.match('./index.html')) || new Response('Offline', { status: 503 });
+        }
+      })()
+    );
+    return;
+  }
+
+  // Cache-first / SWR for icons and static manifests
   event.respondWith(
     (async () => {
       const cache = await caches.open(SHELL_VERSION);
@@ -132,7 +158,7 @@ self.addEventListener('fetch', (event) => {
           return resp;
         })
         .catch(() => null);
-      return cached || (await networkPromise) || caches.match('./index.html');
+      return cached || (await networkPromise) || new Response('', { status: 503 });
     })()
   );
 });

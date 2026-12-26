@@ -52,7 +52,13 @@ GENRE_LABELS = {
     "playbook": "实战拆解",
 }
 
-EPUB_CSS = """/* NightSignal WeRead-compatible theme-agnostic stylesheet */
+EPUB_CSS = """/* NightSignal WeRead-compatible theme-agnostic stylesheet
+ * Strict rules:
+ * - Zero hardcoded page background or text hex (inherits active WeRead theme)
+ * - Zero translucent or colored background fills on quotes, thesis boxes, code, tables, or chambers
+ * - Zero opacity under 1 and zero CJK italic blurring
+ * - Solid mid-tone hex borders (#B88645 / #9A8A72) visible across day, parchment, green, and night themes
+ */
 @charset "UTF-8";
 
 body {
@@ -75,8 +81,10 @@ body {
 }
 
 .chapter-kicker {
-  font-size: 0.84em;
-  opacity: 0.72;
+  font-size: 0.88em;
+  color: inherit;
+  opacity: 1;
+  font-style: normal;
   margin: 0.4em 0 0.5em;
   letter-spacing: 0.03em;
 }
@@ -85,52 +93,94 @@ h1.chapter-title {
   font-size: 1.55em;
   line-height: 1.38;
   font-weight: 700;
+  color: inherit;
+  opacity: 1;
   margin: 0.2em 0 0.6em;
 }
 
 .chapter-meta {
-  font-size: 0.85em;
-  opacity: 0.72;
-  margin: 0 0 1.2em;
-  padding-bottom: 0.8em;
-  border-bottom: 1px solid rgba(128, 128, 128, 0.28);
-}
-
-blockquote.thesis-box {
-  margin: 0 0 1.5em;
-  padding: 0.8em 1.05em;
-  border: 1px solid rgba(196, 149, 90, 0.28);
-  border-left: 4px solid rgba(196, 149, 90, 0.9);
-  border-radius: 0 4px 4px 0;
-  background-color: rgba(128, 128, 128, 0.12);
+  font-size: 0.88em;
   color: inherit;
   opacity: 1;
-  font-size: 0.96em;
-  line-height: 1.72;
+  font-style: normal;
+  margin: 0 0 1.2em;
+  padding-bottom: 0.75em;
+  border-bottom: 1px solid #9A8A72;
+}
+
+.thesis-box {
+  border-left: 4px solid #B88645;
+  border-top: 1px solid #9A8A72;
+  border-bottom: 1px solid #9A8A72;
+  margin: 1.1em 0 1.45em;
+  padding: 0.55em 0 0.55em 0.95em;
+  background: transparent;
+  color: inherit;
+  opacity: 1;
+  font-style: normal;
+  font-size: 1em;
+  font-weight: 400;
+  line-height: 1.74;
+}
+
+.thesis-box p,
+.thesis-box li,
+.thesis-box em,
+.thesis-box i,
+.thesis-box cite,
+.thesis-box span,
+.thesis-box a {
+  color: inherit;
+  opacity: 1;
+  font-style: normal;
+  font-size: 1em;
+  font-weight: 400;
+}
+
+.thesis-box strong {
+  color: inherit;
+  opacity: 1;
+  font-style: normal;
+  font-weight: 700;
+}
+
+.thesis-box p:last-child {
+  margin-bottom: 0;
 }
 
 h2 {
   font-size: 1.24em;
   line-height: 1.42;
+  font-weight: 700;
+  color: inherit;
+  opacity: 1;
   margin: 1.8em 0 0.7em;
   padding-bottom: 0.25em;
-  border-bottom: 1px solid rgba(128, 128, 128, 0.22);
+  border-bottom: 1px solid #9A8A72;
 }
 
 h3 {
   font-size: 1.08em;
   line-height: 1.45;
+  font-weight: 700;
+  color: inherit;
+  opacity: 1;
   margin: 1.4em 0 0.55em;
 }
 
 h4 {
   font-size: 1.0em;
+  font-weight: 700;
+  color: inherit;
+  opacity: 1;
   margin: 1.2em 0 0.45em;
 }
 
 p {
   margin: 0 0 1.05em;
   text-indent: 0;
+  color: inherit;
+  opacity: 1;
 }
 
 ul, ol {
@@ -140,47 +190,97 @@ ul, ol {
 
 li {
   margin-bottom: 0.45em;
-}
-
-blockquote {
-  margin: 1.2em 0;
-  padding: 0.72em 1.02em;
-  border: 1px solid rgba(196, 149, 90, 0.26);
-  border-left: 4px solid rgba(196, 149, 90, 0.85);
-  border-radius: 0 4px 4px 0;
-  background-color: rgba(128, 128, 128, 0.12);
   color: inherit;
   opacity: 1;
 }
 
-blockquote p,
-blockquote li,
-blockquote strong,
-blockquote em,
-blockquote cite {
+em, i, cite, figcaption {
   color: inherit;
+  opacity: 1;
+  font-style: normal;
 }
 
+strong {
+  color: inherit;
+  opacity: 1;
+  font-weight: 700;
+}
+
+a {
+  color: inherit;
+  opacity: 1;
+  text-decoration: underline;
+}
+
+.ns-quote,
+blockquote {
+  border-left: 3.5px solid #B88645;
+  margin: 1.1em 0;
+  padding: 0.25em 0 0.25em 0.95em;
+  background: transparent;
+  color: inherit;
+  opacity: 1;
+  font-style: normal;
+  font-size: 1em;
+  font-weight: 400;
+}
+
+.ns-quote p,
+.ns-quote li,
+.ns-quote em,
+.ns-quote i,
+.ns-quote cite,
+.ns-quote span,
+.ns-quote a,
+blockquote p,
+blockquote li,
+blockquote em,
+blockquote i,
+blockquote cite,
+blockquote span,
+blockquote a {
+  color: inherit;
+  opacity: 1;
+  font-style: normal;
+  font-size: 1em;
+  font-weight: 400;
+}
+
+.ns-quote strong,
+blockquote strong {
+  color: inherit;
+  opacity: 1;
+  font-style: normal;
+  font-weight: 700;
+}
+
+.ns-quote p:last-child,
 blockquote p:last-child {
   margin-bottom: 0;
 }
 
 code {
   font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-  font-size: 0.86em;
-  padding: 0.08em 0.3em;
-  background-color: rgba(128, 128, 128, 0.12);
+  font-size: 0.88em;
+  padding: 0.04em 0.26em;
+  background: transparent;
+  color: inherit;
+  opacity: 1;
+  border: 1px solid #9A8A72;
   border-radius: 3px;
 }
 
 pre {
   margin: 1.15em 0;
-  padding: 0.75em 0.9em;
-  background-color: rgba(128, 128, 128, 0.1);
-  border: 1px solid rgba(128, 128, 128, 0.22);
-  border-radius: 4px;
+  padding: 0.72em 0.9em;
+  background: transparent;
+  color: inherit;
+  opacity: 1;
+  border: 1px solid #9A8A72;
+  border-left: 3.5px solid #B88645;
+  border-radius: 3px;
   font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-  font-size: 0.82em;
+  font-size: 0.84em;
   line-height: 1.55;
   white-space: pre-wrap;
   word-break: break-word;
@@ -188,7 +288,10 @@ pre {
 }
 
 pre code {
-  background-color: transparent;
+  background: transparent;
+  color: inherit;
+  opacity: 1;
+  border: 0;
   padding: 0;
   font-size: inherit;
 }
@@ -197,48 +300,58 @@ table {
   width: 100%;
   border-collapse: collapse;
   margin: 1.15em 0;
-  font-size: 0.88em;
+  font-size: 0.9em;
+  background: transparent;
+  color: inherit;
+  opacity: 1;
 }
 
 th, td {
-  border: 1px solid rgba(128, 128, 128, 0.3);
+  border: 1px solid #9A8A72;
   padding: 0.45em 0.6em;
   text-align: left;
   vertical-align: top;
+  background: transparent;
+  color: inherit;
+  opacity: 1;
 }
 
 th {
-  background-color: rgba(128, 128, 128, 0.1);
-  font-weight: 600;
+  font-weight: 700;
 }
 
 hr {
   border: 0;
-  border-top: 1px solid rgba(128, 128, 128, 0.28);
+  border-top: 1px solid #9A8A72;
   margin: 1.6em 0;
 }
 
 .chamber {
   margin-top: 1.8em;
-  padding: 0.85em 1em;
-  border-left: 3px solid rgba(128, 128, 128, 0.45);
-  background-color: rgba(128, 128, 128, 0.06);
+  padding: 0.75em 0 0.75em 0.95em;
+  border-left: 3.5px solid #B88645;
+  border-top: 1px solid #9A8A72;
+  background: transparent;
+  color: inherit;
+  opacity: 1;
 }
 
 .chamber-label {
-  font-size: 0.86em;
+  font-size: 0.92em;
   font-weight: 700;
   letter-spacing: 0.05em;
   margin: 0 0 0.6em;
-  opacity: 0.85;
+  color: inherit;
+  opacity: 1;
 }
 
 .origin-footer {
   margin-top: 2em;
   padding-top: 0.85em;
-  border-top: 1px solid rgba(128, 128, 128, 0.25);
-  font-size: 0.84em;
-  opacity: 0.78;
+  border-top: 1px solid #9A8A72;
+  font-size: 0.88em;
+  color: inherit;
+  opacity: 1;
   word-break: break-all;
 }
 
@@ -375,7 +488,7 @@ def markdown_to_xhtml(markdown_text: str) -> str:
             parts.append(f"<table>{thead}{tbody}</table>")
             continue
 
-        # Blockquote
+        # Blockquote -> render as semantic <div class="ns-quote"> to bypass WeRead native blockquote dimming
         if re.match(r"^\s*>\s?", line):
             qlines: list[str] = []
             while i < n and re.match(r"^\s*>\s?", lines[i]):
@@ -387,7 +500,7 @@ def markdown_to_xhtml(markdown_text: str) -> str:
                 for p in paras
                 if p.strip()
             )
-            parts.append(f"<blockquote>{inner}</blockquote>")
+            parts.append(f'<div class="ns-quote">{inner}</div>')
             continue
 
         # Unordered list
@@ -529,7 +642,7 @@ def build_cover_xhtml(issue_title: str, date_str: str, editor_note: str, article
   </div>
   <h1>{xml_escape(issue_title)}</h1>
   <p class="chapter-meta">期次日期：{xml_escape(date_str)} · 共 {article_count} 篇纯中文深度长文</p>
-  <blockquote class="thesis-box"><p>{xml_escape(editor_note)}</p></blockquote>
+  <div class="thesis-box"><p>{xml_escape(editor_note)}</p></div>
 </body>
 </html>
 """
@@ -608,7 +721,7 @@ def build_chapter_xhtml(art: dict[str, Any], idx: int) -> str:
   <p class="chapter-kicker">{xml_escape(kicker)}</p>
   <h1 class="chapter-title">{xml_escape(title_zh)}</h1>
   <p class="chapter-meta">{xml_escape(meta_line)}</p>
-  <blockquote class="thesis-box"><p>{xml_escape(thesis_zh)}</p></blockquote>
+  <div class="thesis-box"><p>{xml_escape(thesis_zh)}</p></div>
   <div class="chapter-body">
 {body_xhtml}
   </div>
