@@ -1,7 +1,29 @@
 {
-  "updated_at": "2026-12-27 07:38:09",
-  "latest": "2026-12-27",
+  "updated_at": "2026-12-29 06:06:20",
+  "latest": "2026-12-29",
   "issues": [
+    {
+      "date": "2026-12-29",
+      "file": "2026-12-29.json",
+      "tier": "full",
+      "issue_title": "NightSignal 深度特刊 · 2026-12-29",
+      "editor_note": "2026-12-29 完整档（full）40 篇全深度纯中文特刊，延续「用 Token 创造真实价值」与「实用技巧、爆款变现、高效学习优先」编辑口径：收录 13 篇 Google/Gemini 与 OpenAI/GPT 生态一线实战（GPT-6.3 盲拼碎纸与跨文档推理、Gemini 4 Neon 对标 Opus 真实共事手感、Gemini Titanium 攻防、Google Flow 创意编导、EmbeddingGemma 离线医疗 RAG、Meesho 与德国电信规模化落地及 Codex 硬件实测），搭配 27 篇开源 3D/桌面 Agent 拆解、榨干订阅剩余 Token 清单、Claude Code 大工程心法、反直觉学习与深度认知长文；全部 20 篇工具/工作流文章均附 5 项一线适用性批注，硬核工程严控至 10%。调暗灯光，安心慢读。",
+      "article_count": 40,
+      "deep_count": 40,
+      "digest_count": 0,
+      "total_read_min": 390,
+      "category_counts": {
+        "playbooks": 14,
+        "builders": 13,
+        "engineering": 4,
+        "cognition": 9
+      },
+      "genre_counts": {
+        "essay": 29,
+        "playbook": 11
+      },
+      "version_hash": "3cde5e05"
+    },
     {
       "date": "2026-12-27",
       "file": "2026-12-27.json",

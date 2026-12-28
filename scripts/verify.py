@@ -901,7 +901,7 @@ def main() -> int:
         print(f"\nSummary: {len(r.passed)} passed, {len(r.failures)} failed")
         return 0 if not r.failures else 1
 
-    expected_date = os.environ.get("NS_VERIFY_DATE", "2026-12-27")
+    expected_date = os.environ.get("NS_VERIFY_DATE", "2026-12-29")
     print("=== NightSignal v2.3 Verification Oracle ===")
     check_python_and_yaml(r)
     check_optical_colors(r)
