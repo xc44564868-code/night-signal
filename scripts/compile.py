@@ -26,7 +26,11 @@ if hasattr(sys.stderr, "reconfigure"):
 ROOT_DIR = Path(__file__).resolve().parent.parent
 
 VALID_CATEGORIES = ("playbooks", "builders", "engineering", "cognition")
-VALID_GENRES = ("essay", "playbook")
+DEEP_GENRES = ("essay", "playbook")
+VALID_GENRES = ("essay", "playbook", "digest")
+VALID_TIERS = ("full", "standard", "custom")
+DIGEST_MIN_CJK = 300
+DIGEST_MAX_CJK = 1200
 SECTION_RE = re.compile(r"^@@(META|THESIS|BODY|COMMUNITY|REFLECTION)\s*$")
 CODE_LINE_RE = re.compile(r"^@@CODE:(c\d+)@@\s*$")
 STRAY_ANCHOR_RE = re.compile(r"@@(?:META|THESIS|BODY|COMMUNITY|REFLECTION|CODE:c?\d*@@?)")
@@ -131,6 +135,7 @@ def validate_and_compile_article(
     sel: dict[str, Any],
     raw: dict[str, Any],
     draft_path: Path,
+    tier: str = "full",
 ) -> tuple[dict[str, Any] | None, list[str]]:
     cid = sel["cid"]
     errors: list[str] = []
@@ -151,6 +156,8 @@ def validate_and_compile_article(
     genre = (meta.get("GENRE") or "").strip().lower()
     if genre and genre not in VALID_GENRES:
         errors.append(f"invalid GENRE '{genre}' (expected one of {VALID_GENRES})")
+    elif tier == "full" and genre == "digest":
+        errors.append("[TIER_VIOLATION] tier 'full' forbids GENRE 'digest'")
 
     try:
         read_min = int(re.findall(r"\d+", meta.get("READ_MIN", "8"))[0])
@@ -163,10 +170,16 @@ def validate_and_compile_article(
     community_raw = sections.get("COMMUNITY", "").strip()
     reflection = sections.get("REFLECTION", "").strip()
 
-    if count_cjk(thesis) < 35:
-        errors.append(f"@@THESIS too short ({count_cjk(thesis)} CJK chars < 35)")
-    if count_cjk(reflection) < 28:
-        errors.append(f"@@REFLECTION too short ({count_cjk(reflection)} CJK chars < 28)")
+    if genre == "digest":
+        if not thesis:
+            errors.append("missing @@THESIS content")
+        if not reflection:
+            errors.append("missing @@REFLECTION content")
+    else:
+        if count_cjk(thesis) < 35:
+            errors.append(f"@@THESIS too short ({count_cjk(thesis)} CJK chars < 35)")
+        if count_cjk(reflection) < 28:
+            errors.append(f"@@REFLECTION too short ({count_cjk(reflection)} CJK chars < 28)")
     if not body_raw:
         errors.append("missing @@BODY content")
 
@@ -208,6 +221,11 @@ def validate_and_compile_article(
             errors.append(f"playbook body too short: {body_cjk} CJK < 1100")
         if h2_count < 3:
             errors.append(f"playbook needs >= 3 '##' headings (found {h2_count})")
+    elif genre == "digest":
+        if body_cjk < DIGEST_MIN_CJK:
+            errors.append(f"digest body too short: {body_cjk} CJK < {DIGEST_MIN_CJK}")
+        elif body_cjk > DIGEST_MAX_CJK:
+            errors.append(f"digest body too long: {body_cjk} CJK > {DIGEST_MAX_CJK}")
 
     if errors:
         return None, errors
@@ -215,10 +233,15 @@ def validate_and_compile_article(
     community = "" if community_raw.upper() == "NONE" else community_raw
     tags = [t.strip() for t in re.split(r"[|｜,，]", meta.get("TAGS", "")) if t.strip()][:5]
 
-    # Auto-calibrate read_min sensibly (~420 CJK chars/min for slow deep reading)
-    est_read_min = max(4, round((body_cjk + count_cjk(community) + count_cjk(thesis)) / 400))
-    if read_min < 3 or read_min > 45:
-        read_min = est_read_min
+    # Auto-calibrate read_min sensibly (~400 CJK chars/min for slow deep reading)
+    if genre == "digest":
+        est_read_min = max(1, round((body_cjk + count_cjk(community) + count_cjk(thesis)) / 400))
+        if read_min < 1 or read_min > 45:
+            read_min = est_read_min
+    else:
+        est_read_min = max(4, round((body_cjk + count_cjk(community) + count_cjk(thesis)) / 400))
+        if read_min < 3 or read_min > 45:
+            read_min = est_read_min
 
     article = {
         "id": cid,
@@ -267,9 +290,17 @@ def bump_sw_version(docs_dir: Path, date_str: str, version_hash: str) -> None:
 def main() -> int:
     p = argparse.ArgumentParser(description="NightSignal draft compiler & anti-laziness gate")
     p.add_argument("--date", default=datetime.now().strftime("%Y-%m-%d"), help="Issue date YYYY-MM-DD")
+    p.add_argument("--tier", choices=VALID_TIERS, default="full", help="Issue tier: full | standard | custom")
+    p.add_argument("--expected-count", type=int, default=0, help="Optional expected total article count")
     p.add_argument("--workspace", default="data/workspace", help="Workspace directory")
     p.add_argument("--docs", default="docs", help="Docs output directory")
     p.add_argument("--state", default="data/state/seen_index.json", help="Persistent seen_index.json")
+    p.add_argument("--output-issues-dir", default="", help="Optional isolated output dir for issue JSON (offline mode)")
+    p.add_argument("--output-index", default="", help="Optional override path for index.json")
+    p.add_argument("--output-epub", default="", help="Optional override path for EPUB output")
+    p.add_argument("--skip-state", action="store_true", help="Do not update seen_index.json")
+    p.add_argument("--skip-sw", action="store_true", help="Do not bump docs/sw.js")
+    p.add_argument("--skip-epub", action="store_true", help="Do not build EPUB")
     p.add_argument("--issue-title", default="", help="Optional issue title override")
     p.add_argument("--editor-note", default="", help="Optional editor note override")
     p.add_argument("--check-only", action="store_true", help="Validate drafts only; do not write output")
@@ -311,7 +342,7 @@ def main() -> int:
             continue
         raw = json.loads(raw_path.read_text(encoding="utf-8"))
         draft_path = workspace / "drafts" / f"{cid}.draft"
-        article, errs = validate_and_compile_article(sel, raw, draft_path)
+        article, errs = validate_and_compile_article(sel, raw, draft_path, tier=args.tier)
         if errs:
             failures.append((cid, errs))
         elif article is not None:
@@ -320,12 +351,49 @@ def main() -> int:
     if failures:
         for cid, errs in failures:
             for e in errs:
-                print(f"[INCOMPLETE_DRAFT] cid={cid} | {e}", file=sys.stderr)
+                if e.startswith("[TIER_VIOLATION]"):
+                    print(f"[TIER_VIOLATION] cid={cid} | {e.replace('[TIER_VIOLATION]', '', 1).strip()}", file=sys.stderr)
+                else:
+                    print(f"[INCOMPLETE_DRAFT] cid={cid} | {e}", file=sys.stderr)
         print(f"\nCompilation blocked: {len(failures)}/{len(selections)} draft(s) failed quality gate.", file=sys.stderr)
         return 2
 
+    deep_count = sum(1 for a in compiled if a["genre"] in DEEP_GENRES)
+    digest_count = sum(1 for a in compiled if a["genre"] == "digest")
+
+    tier_errors: list[str] = []
+    if args.tier == "full":
+        if digest_count > 0:
+            tier_errors.append(f"tier 'full' forbids digest articles (found {digest_count})")
+        if args.expected_count > 0 and len(compiled) != args.expected_count:
+            tier_errors.append(f"tier 'full' expected {args.expected_count} articles, got {len(compiled)}")
+    elif args.tier == "standard":
+        expected = args.expected_count if args.expected_count > 0 else 40
+        if len(compiled) != expected:
+            tier_errors.append(f"tier 'standard' requires {expected} total articles, got {len(compiled)}")
+        if deep_count < 10:
+            tier_errors.append(f"tier 'standard' requires >= 10 deep (essay/playbook) articles, got {deep_count}")
+        if digest_count > 30:
+            tier_errors.append(f"tier 'standard' allows <= 30 digest articles, got {digest_count}")
+    elif args.tier == "custom":
+        if args.expected_count > 0 and len(compiled) != args.expected_count:
+            tier_errors.append(f"tier 'custom' expected {args.expected_count} articles, got {len(compiled)}")
+
+    if tier_errors:
+        for te in tier_errors:
+            print(f"[TIER_VIOLATION] {te}", file=sys.stderr)
+        print(
+            f"\nCompilation blocked by tier gate (tier={args.tier}, total={len(compiled)}, "
+            f"deep={deep_count}, digest={digest_count}).",
+            file=sys.stderr,
+        )
+        return 2
+
     if args.check_only:
-        print(f"[OK] All {len(compiled)} draft(s) passed anti-laziness & integrity gates (check-only).")
+        print(
+            f"[OK] All {len(compiled)} draft(s) passed anti-laziness & tier gates "
+            f"(tier={args.tier}, deep={deep_count}, digest={digest_count}, check-only)."
+        )
         return 0
 
     # Load optional issue_meta.json if present
@@ -345,36 +413,59 @@ def main() -> int:
     if not issue_title:
         issue_title = f"NightSignal 深度特刊 · {args.date}"
     if not editor_note:
-        editor_note = (
-            "本期精选海外一线技术长文、常规大模型高阶玩法、爆款开源项目实战与深度认知思考，"
-            "全部编译为母语级纯中文全文。请调暗灯光，择一两篇静心慢读。"
-        )
+        if digest_count > 0:
+            editor_note = (
+                f"本期采用常规精选档（{deep_count} 篇深度全文 + {digest_count} 篇高信噪比精选摘要），"
+                "涵盖海外一线实战玩法、爆款项目变现、轻量实用工程与深度认知思考。请调暗灯光，安心阅读。"
+            )
+        else:
+            editor_note = (
+                "本期精选海外一线技术长文、常规大模型高阶玩法、爆款开源项目实战与深度认知思考，"
+                "全部编译为母语级纯中文全文。请调暗灯光，择一两篇静心慢读。"
+            )
 
     cat_counts = Counter(a["category"] for a in compiled)
     genre_counts = Counter(a["genre"] for a in compiled)
     total_read_min = sum(a["read_min"] for a in compiled)
     avg_cjk = round(sum(a["word_count_zh"] for a in compiled) / max(1, len(compiled)))
+    genre_keys = DEEP_GENRES if (args.tier == "full" and digest_count == 0) else VALID_GENRES
 
     issue_payload = {
         "date": args.date,
+        "tier": args.tier,
         "issue_title": issue_title,
         "editor_note": editor_note,
         "article_count": len(compiled),
+        "deep_count": deep_count,
+        "digest_count": digest_count,
         "total_read_min": total_read_min,
         "avg_word_count_zh": avg_cjk,
         "category_counts": {k: int(cat_counts.get(k, 0)) for k in VALID_CATEGORIES},
-        "genre_counts": {k: int(genre_counts.get(k, 0)) for k in VALID_GENRES},
+        "genre_counts": {k: int(genre_counts.get(k, 0)) for k in genre_keys},
         "articles": compiled,
     }
 
-    issues_dir = docs_dir / "issues"
+    offline_mode = bool(args.output_issues_dir)
+    if args.output_issues_dir:
+        issues_dir = Path(args.output_issues_dir)
+        if not issues_dir.is_absolute():
+            issues_dir = ROOT_DIR / issues_dir
+    else:
+        issues_dir = docs_dir / "issues"
+
     issue_path = issues_dir / f"{args.date}.json"
     issue_bytes = (json.dumps(issue_payload, ensure_ascii=False, indent=2) + "\n").encode("utf-8")
     version_hash = hashlib.sha256(issue_bytes).hexdigest()[:8]
     atomic_write_text(issue_path, issue_bytes.decode("utf-8"))
 
-    # Update docs/issues/index.json
-    index_path = issues_dir / "index.json"
+    # Update index.json (isolated in offline mode)
+    if args.output_index:
+        index_path = Path(args.output_index)
+        if not index_path.is_absolute():
+            index_path = ROOT_DIR / index_path
+    else:
+        index_path = issues_dir / "index.json"
+
     existing_issues: list[dict[str, Any]] = []
     if index_path.exists():
         try:
@@ -386,9 +477,12 @@ def main() -> int:
     entry = {
         "date": args.date,
         "file": f"{args.date}.json",
+        "tier": args.tier,
         "issue_title": issue_title,
         "editor_note": editor_note,
         "article_count": len(compiled),
+        "deep_count": deep_count,
+        "digest_count": digest_count,
         "total_read_min": total_read_min,
         "category_counts": issue_payload["category_counts"],
         "genre_counts": issue_payload["genre_counts"],
@@ -407,75 +501,93 @@ def main() -> int:
         },
     )
 
-    # Update persistent seen_index.json
+    do_state = not (args.skip_state or offline_mode)
     seen_index: dict[str, Any] = {}
-    if state_path.exists():
+    if do_state:
+        if state_path.exists():
+            try:
+                seen_index = json.loads(state_path.read_text(encoding="utf-8"))
+            except Exception:
+                seen_index = {}
+
+        published_cids = {a["id"] for a in compiled}
+        manifest_path = workspace / "manifest.jsonl"
+        manifest_by_cid: dict[str, dict[str, Any]] = {}
+        if manifest_path.exists():
+            for ln in manifest_path.read_text(encoding="utf-8").splitlines():
+                ln = ln.strip()
+                if ln:
+                    m = json.loads(ln)
+                    manifest_by_cid[m["cid"]] = m
+
+        for a in compiled:
+            m = manifest_by_cid.get(a["id"], {})
+            max_pts = max(
+                int(m.get("hn_points") or 0),
+                int(m.get("lobsters_score") or 0),
+                int(m.get("github_stars") or 0),
+            )
+            seen_index[a["id"]] = {
+                "url": a["url"],
+                "status": "published",
+                "date": args.date,
+                "max_points": max_pts,
+            }
+
+        for cid, m in manifest_by_cid.items():
+            if cid in published_cids:
+                continue
+            if seen_index.get(cid, {}).get("status") == "published":
+                continue
+            max_pts = max(
+                int(m.get("hn_points") or 0),
+                int(m.get("lobsters_score") or 0),
+                int(m.get("github_stars") or 0),
+            )
+            seen_index[cid] = {
+                "url": m.get("url", ""),
+                "status": "rejected",
+                "date": args.date,
+                "max_points": max_pts,
+            }
+
+        atomic_write_json(state_path, seen_index)
+
+    do_sw = not (args.skip_sw or offline_mode)
+    if do_sw:
+        bump_sw_version(docs_dir, args.date, version_hash)
+
+    do_epub = (not args.skip_epub) and (not offline_mode or bool(args.output_epub))
+    epub_summary = "skipped (offline mode)"
+    if do_epub:
         try:
-            seen_index = json.loads(state_path.read_text(encoding="utf-8"))
-        except Exception:
-            seen_index = {}
+            from build_epub import build_epub_for_issue
+        except ImportError:
+            sys.path.insert(0, str(Path(__file__).resolve().parent))
+            from build_epub import build_epub_for_issue
 
-    published_cids = {a["id"] for a in compiled}
-    manifest_path = workspace / "manifest.jsonl"
-    manifest_by_cid: dict[str, dict[str, Any]] = {}
-    if manifest_path.exists():
-        for ln in manifest_path.read_text(encoding="utf-8").splitlines():
-            ln = ln.strip()
-            if ln:
-                m = json.loads(ln)
-                manifest_by_cid[m["cid"]] = m
-
-    for a in compiled:
-        m = manifest_by_cid.get(a["id"], {})
-        max_pts = max(
-            int(m.get("hn_points") or 0),
-            int(m.get("lobsters_score") or 0),
-            int(m.get("github_stars") or 0),
-        )
-        seen_index[a["id"]] = {
-            "url": a["url"],
-            "status": "published",
-            "date": args.date,
-            "max_points": max_pts,
-        }
-
-    for cid, m in manifest_by_cid.items():
-        if cid in published_cids:
-            continue
-        if seen_index.get(cid, {}).get("status") == "published":
-            continue
-        max_pts = max(
-            int(m.get("hn_points") or 0),
-            int(m.get("lobsters_score") or 0),
-            int(m.get("github_stars") or 0),
-        )
-        seen_index[cid] = {
-            "url": m.get("url", ""),
-            "status": "rejected",
-            "date": args.date,
-            "max_points": max_pts,
-        }
-
-    atomic_write_json(state_path, seen_index)
-    bump_sw_version(docs_dir, args.date, version_hash)
-
-    # Auto-generate WeRead-compatible EPUB for this issue
-    try:
-        from build_epub import build_epub_for_issue
-    except ImportError:
-        sys.path.insert(0, str(Path(__file__).resolve().parent))
-        from build_epub import build_epub_for_issue
-
-    epub_path = docs_dir / "epub" / f"night-signal-{args.date}.epub"
-    epub_info = build_epub_for_issue(issue_path, epub_path)
+        if args.output_epub:
+            epub_path = Path(args.output_epub)
+            if not epub_path.is_absolute():
+                epub_path = ROOT_DIR / epub_path
+        else:
+            epub_path = docs_dir / "epub" / f"night-signal-{args.date}.epub"
+        epub_info = build_epub_for_issue(issue_path, epub_path)
+        epub_summary = f"{epub_path} ({epub_info['chapters']} chapters, {epub_info['size_kb']} KB)"
 
     print(f"\n=== NightSignal Issue Compiled Successfully ===")
-    print(f"Issue file     : {issue_path} (hash={version_hash})")
-    print(f"EPUB file      : {epub_path} ({epub_info['chapters']} chapters, {epub_info['size_kb']} KB)")
-    print(f"Article count  : {len(compiled)} | Total slow-read: {total_read_min} min | Avg CJK: {avg_cjk}")
+    print(f"Issue file     : {issue_path} (tier={args.tier}, hash={version_hash})")
+    print(f"EPUB file      : {epub_summary}")
+    print(
+        f"Article count  : {len(compiled)} (deep={deep_count}, digest={digest_count}) | "
+        f"Total read: {total_read_min} min | Avg CJK: {avg_cjk}"
+    )
     print(f"Categories     : {issue_payload['category_counts']}")
     print(f"Genres         : {issue_payload['genre_counts']}")
-    print(f"Seen index     : {len(seen_index)} entries updated -> {state_path}")
+    if do_state:
+        print(f"Seen index     : {len(seen_index)} entries updated -> {state_path}")
+    else:
+        print("Seen index     : skipped (offline/skip-state)")
     return 0
 
 

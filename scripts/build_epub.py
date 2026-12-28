@@ -50,6 +50,7 @@ CATEGORY_LABELS = {
 GENRE_LABELS = {
     "essay": "深度长文",
     "playbook": "实战拆解",
+    "digest": "精选摘要",
 }
 
 EPUB_CSS = """/* NightSignal WeRead-compatible theme-agnostic stylesheet
@@ -546,7 +547,13 @@ def _load_font(candidates: list[str], size: int) -> ImageFont.FreeTypeFont | Ima
     return ImageFont.load_default()
 
 
-def generate_cover_png(date_str: str, article_count: int, total_read_min: int) -> bytes:
+def generate_cover_png(
+    date_str: str,
+    article_count: int,
+    total_read_min: int,
+    deep_count: int | None = None,
+    digest_count: int = 0,
+) -> bytes:
     """Render a crisp 1000x1400 warm-ink editorial cover PNG."""
     w, h = 1000, 1400
     bg = (20, 19, 18)          # #141312 warm ink
@@ -602,7 +609,12 @@ def generate_cover_png(date_str: str, article_count: int, total_read_min: int) -
 
     # Date & count centerpiece
     draw.text((120, 585), date_str, font=f_date, fill=gold)
-    draw.text((120, 695), f"精选 {article_count} 篇深度长文 · 约 {total_read_min} 分钟慢读", font=f_count, fill=cream)
+    if digest_count > 0:
+        dc = deep_count if deep_count is not None else max(0, article_count - digest_count)
+        count_line = f"{dc} 篇深度 + {digest_count} 篇精选摘要 · 约 {total_read_min} 分钟"
+    else:
+        count_line = f"精选 {article_count} 篇深度长文 · 约 {total_read_min} 分钟慢读"
+    draw.text((120, 695), count_line, font=f_count, fill=cream)
 
     # Four pillars list
     pillars = [
@@ -627,7 +639,19 @@ def generate_cover_png(date_str: str, article_count: int, total_read_min: int) -
     return buf.getvalue()
 
 
-def build_cover_xhtml(issue_title: str, date_str: str, editor_note: str, article_count: int) -> str:
+def build_cover_xhtml(
+    issue_title: str,
+    date_str: str,
+    editor_note: str,
+    article_count: int,
+    deep_count: int | None = None,
+    digest_count: int = 0,
+) -> str:
+    if digest_count > 0:
+        dc = deep_count if deep_count is not None else max(0, article_count - digest_count)
+        meta_desc = f"期次日期：{xml_escape(date_str)} · 共 {article_count} 篇（{dc} 篇深度长文 + {digest_count} 篇精选摘要）"
+    else:
+        meta_desc = f"期次日期：{xml_escape(date_str)} · 共 {article_count} 篇纯中文深度长文"
     return f"""<?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE html>
 <html xmlns="http://www.w3.org/1999/xhtml" xml:lang="zh-CN" lang="zh-CN">
@@ -641,7 +665,7 @@ def build_cover_xhtml(issue_title: str, date_str: str, editor_note: str, article
     <p><img src="cover.png" alt="{xml_escape(issue_title)}"/></p>
   </div>
   <h1>{xml_escape(issue_title)}</h1>
-  <p class="chapter-meta">期次日期：{xml_escape(date_str)} · 共 {article_count} 篇纯中文深度长文</p>
+  <p class="chapter-meta">{meta_desc}</p>
   <div class="thesis-box"><p>{xml_escape(editor_note)}</p></div>
 </body>
 </html>
@@ -661,10 +685,11 @@ def build_chapter_xhtml(art: dict[str, Any], idx: int) -> str:
     word_count = art.get("word_count_zh") or 0
     thesis_zh = art.get("thesis_zh") or ""
 
+    read_mode = "速读" if genre == "digest" else "慢读"
     meta_parts = [
         f"作者：{author}" if author else "",
         f"发布：{pub}" if pub else "",
-        f"约 {word_count} 字 · {read_min} 分钟慢读",
+        f"约 {word_count} 字 · {read_min} 分钟{read_mode}",
     ]
     meta_line = " · ".join(p for p in meta_parts if p)
 
@@ -862,14 +887,23 @@ def build_epub_for_issue(issue_json_path: Path, output_epub_path: Path) -> dict[
     date_str = str(issue.get("date") or issue_json_path.stem)
     articles = issue.get("articles") or []
     article_count = len(articles)
+    digest_count = sum(1 for a in articles if a.get("genre") == "digest")
+    deep_count = article_count - digest_count
     total_read_min = int(issue.get("total_read_min") or sum(int(a.get("read_min") or 8) for a in articles))
     editor_note = str(issue.get("editor_note") or "")
 
     book_title = f"NightSignal 深度特刊 · {date_str}（{article_count}篇）"
     book_id = f"urn:nightsignal:issue:{date_str}"
 
-    cover_png = generate_cover_png(date_str, article_count, total_read_min)
-    cover_xhtml = build_cover_xhtml(book_title, date_str, editor_note, article_count)
+    cover_png = generate_cover_png(date_str, article_count, total_read_min, deep_count=deep_count, digest_count=digest_count)
+    cover_xhtml = build_cover_xhtml(
+        book_title,
+        date_str,
+        editor_note,
+        article_count,
+        deep_count=deep_count,
+        digest_count=digest_count,
+    )
     validate_xml_strict("OEBPS/cover.xhtml", cover_xhtml)
     validate_xml_strict("META-INF/container.xml", CONTAINER_XML)
 
@@ -881,7 +915,10 @@ def build_epub_for_issue(issue_json_path: Path, output_epub_path: Path) -> dict[
         fname = f"chap_{idx:02d}.xhtml"
         cat_short = CATEGORY_SHORT.get(art.get("category") or "", "精选")
         title_zh = art.get("title_zh") or f"第 {idx:02d} 篇"
-        toc_label = f"[{cat_short}] {idx:02d}. {title_zh}"
+        if art.get("genre") == "digest":
+            toc_label = f"[{cat_short}·摘要] {idx:02d}. {title_zh}"
+        else:
+            toc_label = f"[{cat_short}] {idx:02d}. {title_zh}"
         xhtml = build_chapter_xhtml(art, idx)
         validate_xml_strict(f"OEBPS/{fname}", xhtml)
         chapter_files.append(fname)
@@ -933,7 +970,29 @@ def main() -> int:
     p = argparse.ArgumentParser(description="Build WeRead-compatible EPUB(s) for NightSignal issues")
     p.add_argument("--docs", default="docs", help="Docs directory")
     p.add_argument("--date", default="", help="Specific YYYY-MM-DD issue to build (default: all issues)")
+    p.add_argument("--issue-json", default="", help="Standalone offline issue JSON input path")
+    p.add_argument("--output", default="", help="Standalone offline EPUB output path (used with --issue-json)")
     args = p.parse_args()
+
+    if args.issue_json:
+        issue_path = Path(args.issue_json)
+        if not issue_path.is_absolute():
+            issue_path = ROOT_DIR / issue_path
+        if not issue_path.exists():
+            print(f"Missing issue file: {issue_path}", file=sys.stderr)
+            return 1
+        if args.output:
+            out_path = Path(args.output)
+            if not out_path.is_absolute():
+                out_path = ROOT_DIR / out_path
+        else:
+            out_path = issue_path.with_name(f"night-signal-{issue_path.stem}.epub")
+        info = build_epub_for_issue(issue_path, out_path)
+        print(
+            f"[EPUB OK] {info['date']} -> {out_path} "
+            f"({info['chapters']} chapters, {info['size_kb']} KB)"
+        )
+        return 0
 
     docs_dir = Path(args.docs)
     if not docs_dir.is_absolute():

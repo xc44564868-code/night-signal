@@ -50,16 +50,29 @@
 
 ---
 
-## 四、体裁标注规则 (`genre`)
+## 四、双档位体裁分配与标注规则 (`tier` & `genre`)
 
-- **`essay`（深度长文精译）**：原文是一篇完整、有作者鲜明声音与严谨论述结构的博客长文、专栏文章或一手实战复盘。Pass 2 必须完整精译，保留作者论点脉络、数字、例证与原味比喻。
-- **`playbook`（实战拆解长文）**：源材料是 GitHub 爆款开源项目 README、高赞 Show HN / Ask HN 深度讨论帖、或多条实测讨论拼装的实战主题。Pass 2 必须重构为结构清晰、含至少 3 个 `##` 深度小节的实战长文。
+### 1. 双档位选品分配
+- **`full`（完整档，40 篇全深度）**：40 篇全部标注为 `essay` 或 `playbook`，交由 `Gemini Neon (High)` 完整编译，严禁混入 `digest`。
+- **`standard`（常规精选档，10 深度 + 30 摘要）**：40 篇中精选信息密度最高、实操与思想含金量最强的 **10 篇**标注为 `essay` 或 `playbook`（交由 `Gemini Neon (High)` 按完整档原标准精译/深拆，100% 不降标准），其余 **30 篇**标注为 `digest`（交由 `Gemini Helium` 编译为 300～1,000 纯中文汉字高信噪比摘要）。
+- **`custom`（自定义档）**：当老板明确指定篇数或要求全文时，直接按老板指令执行，不擅自缩水、不额外加审批；临近额度刷新可按要求启用完整档，仅在确有挤占主生产任务（`news-one-stop`、`junwu-writer-v2`、`news-proof-agy`、`News-image-new`）额度风险时简短提醒。
+
+### 2. 体裁标注规则 (`genre`)
+- **`essay`（深度长文精译）**：原文是一篇完整、有作者鲜明声音与严谨论述结构的博客长文、专栏文章或一手实战复盘。Pass 2（`Gemini Neon (High)`）必须完整精译，保留作者论点脉络、数字、例证与原味比喻。
+- **`playbook`（实战拆解长文）**：源材料是 GitHub 爆款开源项目 README、高赞 Show HN / Ask HN 深度讨论帖、或多条实测讨论拼装的实战主题。Pass 2（`Gemini Neon (High)`）必须重构为结构清晰、含至少 3 个 `##` 深度小节的实战长文。
+- **`digest`（高信噪比精选摘要，仅限 `standard` / `custom` 档）**：由 `Gemini Helium` 编译为 **300～1,000 纯中文汉字**（硬门禁 `300～1,200` 汉字），讲透核心结论、关键方法/实测数据与价值边界，绝不做空洞标题党或三句话水文。
 
 ---
 
-## 五、给 Pass 1 的 `focus` 编写标准
+## 五、给 Pass 1 的 `focus` 编写标准与工具类 5 项适用性批注
 
-每条入选记录的 `focus` 字段是给 Pass 2 深度编译作者（Gemini Neon High）的**编辑指令**，写清：
+每条入选记录的 `focus` 字段是给 Pass 2 编译作者（深度篇 `Gemini Neon (High)` / 摘要篇 `Gemini Helium`）的**编辑指令**，写清：
 1. 这篇文章最不可省略的核心实操机制、真实数字、Prompt/工作流细节或商业闭环是什么；
 2. 如果属于 Google/Gemini 或 OpenAI/GPT Token 创造方向，需重点放大哪种具体能力（如百万上下文、多模态、NotebookLM、AI Studio、Codex、Deep Research、Structured Outputs 等）及普通人可复制的落地路径；
-3. 如果带 HN / Lobste.rs 社区讨论，重点提取哪几个反方质疑、真实成本或实战避坑点。
+3. 如果带 HN / Lobste.rs 社区讨论，重点提取哪几个反方质疑、真实成本或实战避坑点；
+4. **工具 / Agent / 省 Token / 工作流类必注 5 项适用性批注**：无论深度稿还是摘要稿，凡涉及 AI/Agent 工具、CLI、MCP/Skill、省 Token 方案或自动化工作流，Pass 2 必须在文末（`@@REFLECTION` 或固定小节）简要注明：
+   - ① 与 `Orca 调 agy` 的适配性；
+   - ② 作者估算与独立实测的区别；
+   - ③ 适合老板哪个具体项目（`night-signal` / `news-one-stop` / `junwu-writer-v2` / `junwu-lite` / `news-proof-agy` / `News-image-new` / `toutiao-delivery-tracker` / `manuscript-archive` / `koubo-writer` / `video-studio`，都不契合则直说仅作思路参考）；
+   - ④ 固定开销（常驻上下文底噪 / 进程依赖 / 维护成本）；
+   - ⑤ 明确建议（试点 / 观望 / 不引入及一句话理由）。

@@ -9,7 +9,7 @@ import {
   getAllShelfArticles,
   removeArticleFromShelf,
   saveArticleToShelf,
-} from './db.js?v=20261226';
+} from './db.js?v=20261228';
 
 const CATEGORY_LABELS = {
   playbooks: 'AI 应用与玩法',
@@ -21,7 +21,14 @@ const CATEGORY_LABELS = {
 const GENRE_LABELS = {
   essay: '深度长文',
   playbook: '实战拆解',
+  digest: '精选摘要',
 };
+
+function getGenreBadgeClass(genre) {
+  if (genre === 'playbook') return 'badge-genre-playbook';
+  if (genre === 'digest') return 'badge-genre-digest';
+  return 'badge-genre-essay';
+}
 
 const PREFS_KEY = 'ns_prefs';
 const PROGRESS_KEY = 'ns_progress';
@@ -461,10 +468,27 @@ function renderDirectory() {
   const issue = state.currentIssue;
   if (issue) {
     const all = issue.articles || [];
+    const digestCount = all.filter((a) => a.genre === 'digest').length;
+    const deepCount = all.length - digestCount;
     const doneCount = all.filter((a) => state.progressMap[a.id] && state.progressMap[a.id].completed).length;
     const pct = all.length ? Math.round((doneCount / all.length) * 100) : 0;
+
+    const digestChip = document.querySelector('[data-filter="genre:digest"]');
+    if (digestChip) {
+      digestChip.classList.toggle('is-hidden', digestCount === 0);
+    }
+    if (digestCount === 0 && state.filter === 'genre:digest') {
+      state.filter = 'all';
+      document.querySelectorAll('.filter-chip').forEach((c) => {
+        c.classList.toggle('is-active', c.dataset.filter === 'all');
+      });
+    }
+
     $('issue-title-display').textContent = issue.issue_title || `NightSignal · ${issue.date}`;
-    $('issue-stats-text').textContent = `${all.length} 篇深度长文 · 约 ${issue.total_read_min || 0} 分钟慢读 · 已读完 ${doneCount}/${all.length}`;
+    $('issue-stats-text').textContent =
+      digestCount > 0
+        ? `${deepCount} 篇深度 + ${digestCount} 篇精选摘要 · 约 ${issue.total_read_min || 0} 分钟 · 已读完 ${doneCount}/${all.length}`
+        : `${all.length} 篇深度长文 · 约 ${issue.total_read_min || 0} 分钟慢读 · 已读完 ${doneCount}/${all.length}`;
     $('editor-note').textContent = issue.editor_note || '';
     $('issue-progress-fill').style.width = `${pct}%`;
   }
@@ -508,7 +532,8 @@ function renderDirectory() {
 
     const catLabel = CATEGORY_LABELS[art.category] || art.category;
     const genreLabel = GENRE_LABELS[art.genre] || art.genre;
-    const genreClass = art.genre === 'playbook' ? 'badge-genre-playbook' : 'badge-genre-essay';
+    const genreClass = getGenreBadgeClass(art.genre);
+    const readModeLabel = art.genre === 'digest' ? '分钟速读' : '分钟慢读';
     const numStr = String(idx + 1).padStart(2, '0');
     const tagsHtml = (art.tags || []).map((t) => `<span class="tag-pill">#${escapeHtml(t)}</span>`).join('');
 
@@ -521,7 +546,7 @@ function renderDirectory() {
           `<span class="card-source">${escapeHtml(art.source_label || art.author || '')}</span>` +
         `</div>` +
         `<div class="card-kicker-right">` +
-          `<span class="card-readtime">${escapeHtml(art.read_min || 8)} 分钟慢读</span>` +
+          `<span class="card-readtime">${escapeHtml(art.read_min || (art.genre === 'digest' ? 2 : 8))} ${readModeLabel}</span>` +
           `<button type="button" class="card-collapse-btn" data-collapse-toggle aria-expanded="${isCollapsed ? 'false' : 'true'}" aria-label="折叠文章卡片">折叠</button>` +
         `</div>` +
       `</div>` +
@@ -594,7 +619,8 @@ function openArticle(article, pushHistory = true) {
 
   const catLabel = CATEGORY_LABELS[article.category] || article.category;
   const genreLabel = GENRE_LABELS[article.genre] || article.genre;
-  const genreClass = article.genre === 'playbook' ? 'badge-genre-playbook' : 'badge-genre-essay';
+  const genreClass = getGenreBadgeClass(article.genre);
+  const readModeLabel = article.genre === 'digest' ? '分钟速读' : '分钟慢读';
 
   $('reader-topbar-title').textContent = article.title_zh;
   $('reader-kicker').innerHTML =
@@ -606,7 +632,7 @@ function openArticle(article, pushHistory = true) {
   const metaParts = [
     article.author ? `作者：${article.author}` : '',
     article.published_at ? `发布：${article.published_at}` : '',
-    `约 ${article.word_count_zh || 0} 字 · ${article.read_min || 8} 分钟慢读`,
+    `约 ${article.word_count_zh || 0} 字 · ${article.read_min || (article.genre === 'digest' ? 2 : 8)} ${readModeLabel}`,
   ].filter(Boolean);
   $('reader-meta-line').textContent = metaParts.join(' · ');
   $('reader-thesis').textContent = article.thesis_zh || '';
@@ -1186,7 +1212,7 @@ function highlightFocusedCard(cards) {
 function registerServiceWorker() {
   if ('serviceWorker' in navigator && (window.location.protocol === 'https:' || window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1')) {
     navigator.serviceWorker
-      .register('./sw.js?v=20261226', { scope: './', updateViaCache: 'none' })
+      .register('./sw.js?v=20261228', { scope: './', updateViaCache: 'none' })
       .then((reg) => {
         reg.update().catch(() => {});
       })

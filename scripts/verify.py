@@ -14,6 +14,7 @@ Checks:
 
 from __future__ import annotations
 
+import argparse
 import ast
 import functools
 import hashlib
@@ -44,7 +45,11 @@ ROOT_DIR = Path(__file__).resolve().parent.parent
 DOCS_DIR = ROOT_DIR / "docs"
 
 VALID_CATEGORIES = ("playbooks", "builders", "engineering", "cognition")
-VALID_GENRES = ("essay", "playbook")
+DEEP_GENRES = ("essay", "playbook")
+VALID_GENRES = ("essay", "playbook", "digest")
+VALID_TIERS = ("full", "standard", "custom")
+DIGEST_MIN_CJK = 300
+DIGEST_MAX_CJK = 1200
 CJK_RE = re.compile(r"[\u4e00-\u9fff]")
 H2_RE = re.compile(r"^##\s+\S+", re.MULTILINE)
 STRAY_ANCHOR_RE = re.compile(r"@@(?:META|THESIS|BODY|COMMUNITY|REFLECTION|CODE:c?\d*@@?)")
@@ -412,13 +417,144 @@ def _canonical_url(raw_url: str) -> str:
     return urlunsplit(("https", netloc, path, urlencode(kept_q, doseq=True), ""))
 
 
+def _validate_issue_payload(
+    r: CheckRunner,
+    label: str,
+    issue: dict[str, Any],
+    min_articles: int | None = None,
+    max_articles: int | None = None,
+    min_per_cat: int | None = None,
+    version_hash_label: str = "",
+) -> list[dict[str, Any]]:
+    tier = (issue.get("tier") or "full").strip().lower()
+    if tier not in VALID_TIERS:
+        r.fail(f"{label} tier", f"Invalid tier '{tier}' (expected one of {VALID_TIERS})")
+        return []
+
+    articles = issue.get("articles") or []
+    total = len(articles)
+    deep_count = sum(1 for a in articles if a.get("genre") in DEEP_GENRES)
+    digest_count = sum(1 for a in articles if a.get("genre") == "digest")
+
+    if "article_count" in issue and int(issue["article_count"]) != total:
+        r.fail(f"{label} article_count", f"Declared article_count={issue['article_count']} != actual {total}")
+        return []
+    if "deep_count" in issue and int(issue["deep_count"]) != deep_count:
+        r.fail(f"{label} deep_count", f"Declared deep_count={issue['deep_count']} != actual {deep_count}")
+        return []
+    if "digest_count" in issue and int(issue["digest_count"]) != digest_count:
+        r.fail(f"{label} digest_count", f"Declared digest_count={issue['digest_count']} != actual {digest_count}")
+        return []
+
+    if tier == "full":
+        if digest_count > 0:
+            r.fail(f"{label} tier gate", f"Tier 'full' forbids digest articles (found {digest_count})")
+            return []
+        if min_articles is not None and max_articles is not None and not (min_articles <= total <= max_articles):
+            r.fail(f"{label} article count", f"Expected {min_articles}..{max_articles} articles, found {total}")
+            return []
+    elif tier == "standard":
+        if total != 40:
+            r.fail(f"{label} tier gate", f"Tier 'standard' requires 40 articles, found {total}")
+            return []
+        if deep_count < 10:
+            r.fail(f"{label} tier gate", f"Tier 'standard' requires >= 10 deep articles, found {deep_count}")
+            return []
+        if digest_count > 30:
+            r.fail(f"{label} tier gate", f"Tier 'standard' allows <= 30 digest articles, found {digest_count}")
+            return []
+    elif tier == "custom":
+        if total < 1:
+            r.fail(f"{label} article count", "Tier 'custom' requires >= 1 article")
+            return []
+
+    cats = Counter(a.get("category") for a in articles)
+    if min_per_cat is not None:
+        missing_cats = [c for c in VALID_CATEGORIES if cats.get(c, 0) < min_per_cat]
+        if missing_cats:
+            r.fail(f"{label} category balance", f"Categories < {min_per_cat}: {missing_cats} | counts={dict(cats)}")
+            return []
+
+    errors: list[str] = []
+    forbidden_keys = {"en", "english", "en_body", "en_paragraphs", "original_en"}
+    placeholder_re = re.compile(
+        r"lorem ipsum|(?<!`)\bTODO:\s*(?:待|写|补|fill|insert)|待补充|测试占位|\[placeholder\]",
+        re.IGNORECASE,
+    )
+
+    seen_ids: set[str] = set()
+    seen_urls: set[str] = set()
+    for a in articles:
+        aid = a.get("id", "?")
+        if aid in seen_ids:
+            errors.append(f"{aid}: duplicate id within issue")
+        seen_ids.add(aid)
+        cu = _canonical_url(a.get("url") or "")
+        if cu and cu in seen_urls:
+            errors.append(f"{aid}: duplicate url within issue ({cu})")
+        if cu:
+            seen_urls.add(cu)
+        if forbidden_keys & set(a.keys()):
+            errors.append(f"{aid}: forbidden English field present")
+        genre = a.get("genre")
+        if a.get("category") not in VALID_CATEGORIES or genre not in VALID_GENRES:
+            errors.append(f"{aid}: invalid category/genre")
+            continue
+        if tier == "full" and genre == "digest":
+            errors.append(f"{aid}: digest forbidden in tier 'full'")
+            continue
+        prose = strip_fenced_code(a.get("body_md") or "")
+        cjk = len(CJK_RE.findall(prose))
+        h2s = len(H2_RE.findall(prose))
+        if genre == "essay" and cjk < 850:
+            errors.append(f"{aid}: essay CJK {cjk} < 850")
+        elif genre == "playbook" and (cjk < 1100 or h2s < 3):
+            errors.append(f"{aid}: playbook CJK {cjk} (<1100) or H2 {h2s} (<3)")
+        elif genre == "digest":
+            if not (a.get("title_zh") or "").strip():
+                errors.append(f"{aid}: digest missing title_zh")
+            if not (a.get("thesis_zh") or "").strip():
+                errors.append(f"{aid}: digest missing thesis_zh")
+            if not (a.get("body_md") or "").strip():
+                errors.append(f"{aid}: digest missing body_md")
+            if not (a.get("reflection_md") or "").strip():
+                errors.append(f"{aid}: digest missing reflection_md")
+            if cjk < DIGEST_MIN_CJK or cjk > DIGEST_MAX_CJK:
+                errors.append(f"{aid}: digest CJK {cjk} out of range [{DIGEST_MIN_CJK}, {DIGEST_MAX_CJK}]")
+        for field in ("thesis_zh", "community_md", "reflection_md"):
+            if STRAY_ANCHOR_RE.search(a.get(field) or ""):
+                errors.append(f"{aid}: stray @@ marker in {field}")
+        if STRAY_ANCHOR_RE.search(prose):
+            errors.append(f"{aid}: stray @@ marker in body_md")
+        if placeholder_re.search((a.get("title_zh") or "") + " " + prose[:500]):
+            errors.append(f"{aid}: placeholder text detected")
+
+    if errors:
+        r.fail(f"{label} quality & purity", "; ".join(errors[:8]))
+        return []
+
+    total_cjk = sum(a.get("word_count_zh", 0) for a in articles)
+    avg_cjk = round(total_cjk / len(articles)) if articles else 0
+    tier_info = f"tier={tier} (deep={deep_count}, digest={digest_count})" if digest_count > 0 or tier != "full" else ""
+    parts = [f"{len(articles)} articles"]
+    if tier_info:
+        parts.append(tier_info)
+    parts.append(f"cats={dict(cats)}")
+    parts.append(f"total_cjk={total_cjk}")
+    parts.append(f"avg_cjk={avg_cjk}")
+    if version_hash_label:
+        parts.append(f"hash={version_hash_label}")
+    r.ok(f"{label} quality & purity", " | ".join(parts))
+    return articles
+
+
 def _validate_single_issue(
     r: CheckRunner,
     date_str: str,
     idx_entries: list[dict[str, Any]],
-    min_articles: int,
-    max_articles: int,
-    min_per_cat: int,
+    min_articles: int | None,
+    max_articles: int | None,
+    min_per_cat: int | None,
 ) -> list[dict[str, Any]]:
     issue_path = DOCS_DIR / "issues" / f"{date_str}.json"
     if not issue_path.exists():
@@ -441,63 +577,15 @@ def _validate_single_issue(
         r.fail(f"Issue {date_str} version_hash", f"index has {matched[0].get('version_hash')} != actual {expected_hash}")
         return []
 
-    articles = issue.get("articles") or []
-    if not (min_articles <= len(articles) <= max_articles):
-        r.fail(f"Issue {date_str} article count", f"Expected {min_articles}..{max_articles} articles, found {len(articles)}")
-        return []
-
-    cats = Counter(a.get("category") for a in articles)
-    missing_cats = [c for c in VALID_CATEGORIES if cats.get(c, 0) < min_per_cat]
-    if missing_cats:
-        r.fail(f"Issue {date_str} category balance", f"Categories < {min_per_cat}: {missing_cats} | counts={dict(cats)}")
-        return []
-
-    errors: list[str] = []
-    forbidden_keys = {"en", "english", "en_body", "en_paragraphs", "original_en"}
-    placeholder_re = re.compile(r"lorem ipsum|(?<!`)\bTODO:\s*(?:待|写|补|fill|insert)|待补充|测试占位|\[placeholder\]", re.IGNORECASE)
-
-    seen_ids: set[str] = set()
-    seen_urls: set[str] = set()
-    for a in articles:
-        aid = a.get("id", "?")
-        if aid in seen_ids:
-            errors.append(f"{aid}: duplicate id within issue")
-        seen_ids.add(aid)
-        cu = _canonical_url(a.get("url") or "")
-        if cu and cu in seen_urls:
-            errors.append(f"{aid}: duplicate url within issue ({cu})")
-        if cu:
-            seen_urls.add(cu)
-        if forbidden_keys & set(a.keys()):
-            errors.append(f"{aid}: forbidden English field present")
-        if a.get("category") not in VALID_CATEGORIES or a.get("genre") not in VALID_GENRES:
-            errors.append(f"{aid}: invalid category/genre")
-        prose = strip_fenced_code(a.get("body_md") or "")
-        cjk = len(CJK_RE.findall(prose))
-        h2s = len(H2_RE.findall(prose))
-        if a.get("genre") == "essay" and cjk < 850:
-            errors.append(f"{aid}: essay CJK {cjk} < 850")
-        if a.get("genre") == "playbook" and (cjk < 1100 or h2s < 3):
-            errors.append(f"{aid}: playbook CJK {cjk} (<1100) or H2 {h2s} (<3)")
-        for field in ("thesis_zh", "community_md", "reflection_md"):
-            if STRAY_ANCHOR_RE.search(a.get(field) or ""):
-                errors.append(f"{aid}: stray @@ marker in {field}")
-        if STRAY_ANCHOR_RE.search(prose):
-            errors.append(f"{aid}: stray @@ marker in body_md")
-        if placeholder_re.search((a.get("title_zh") or "") + " " + prose[:500]):
-            errors.append(f"{aid}: placeholder text detected")
-
-    if errors:
-        r.fail(f"Issue {date_str} quality & purity", "; ".join(errors[:8]))
-        return []
-
-    total_cjk = sum(a.get("word_count_zh", 0) for a in articles)
-    avg_cjk = round(total_cjk / len(articles))
-    r.ok(
-        f"Issue {date_str} quality & purity",
-        f"{len(articles)} articles | cats={dict(cats)} | total_cjk={total_cjk} | avg_cjk={avg_cjk} | hash={expected_hash}",
+    return _validate_issue_payload(
+        r,
+        f"Issue {date_str}",
+        issue,
+        min_articles=min_articles,
+        max_articles=max_articles,
+        min_per_cat=min_per_cat,
+        version_hash_label=expected_hash,
     )
-    return articles
 
 
 def check_published_issues_and_dedup(r: CheckRunner, expected_date: str) -> list[str]:
@@ -525,17 +613,21 @@ def check_published_issues_and_dedup(r: CheckRunner, expected_date: str) -> list
         if d == "2026-12-23":
             articles_by_date[d] = _validate_single_issue(r, d, entries, 18, 22, 2)
         elif d >= "2026-12-26":
-            arts = _validate_single_issue(r, d, entries, 38, 42, 4)
-            articles_by_date[d] = arts
-            if arts:
-                cats = Counter(a.get("category") for a in arts)
-                eng_n = cats.get("engineering", 0)
-                if not (4 <= eng_n <= 5):
-                    r.fail(f"Issue {d} quota balance", f"engineering={eng_n} (expected 4..5) | counts={dict(cats)}")
-                elif cats.get("builders", 0) < 12 or cats.get("playbooks", 0) < 12 or cats.get("cognition", 0) < 8:
-                    r.fail(f"Issue {d} quota balance", f"builders/playbooks/cognition below target | counts={dict(cats)}")
-                else:
-                    r.ok(f"Issue {d} quota balance", f"counts={dict(cats)} (engineering tightly capped at {eng_n})")
+            idx_tier = next((e.get("tier") for e in entries if e.get("date") == d), None) or "full"
+            if idx_tier == "custom":
+                articles_by_date[d] = _validate_single_issue(r, d, entries, None, None, None)
+            else:
+                arts = _validate_single_issue(r, d, entries, 38, 42, 4)
+                articles_by_date[d] = arts
+                if arts:
+                    cats = Counter(a.get("category") for a in arts)
+                    eng_n = cats.get("engineering", 0)
+                    if not (4 <= eng_n <= 5):
+                        r.fail(f"Issue {d} quota balance", f"engineering={eng_n} (expected 4..5) | counts={dict(cats)}")
+                    elif cats.get("builders", 0) < 12 or cats.get("playbooks", 0) < 12 or cats.get("cognition", 0) < 8:
+                        r.fail(f"Issue {d} quota balance", f"builders/playbooks/cognition below target | counts={dict(cats)}")
+                    else:
+                        r.ok(f"Issue {d} quota balance", f"counts={dict(cats)} (engineering tightly capped at {eng_n})")
         else:
             articles_by_date[d] = _validate_single_issue(r, d, entries, 28, 32, 4)
 
@@ -573,6 +665,135 @@ def check_published_issues_and_dedup(r: CheckRunner, expected_date: str) -> list
     return all_dates
 
 
+def _validate_single_epub(
+    r: CheckRunner,
+    label: str,
+    epub_path: Path,
+    expected_articles: int | None = None,
+    digest_indices: list[int] | None = None,
+) -> None:
+    if not epub_path.exists():
+        r.fail(label, f"Missing {epub_path}")
+        return
+
+    size_bytes = epub_path.stat().st_size
+    min_size = 15_000 if (expected_articles is None or expected_articles >= 10) else 4_000
+    if size_bytes < min_size:
+        r.fail(label, f"File suspiciously small ({size_bytes} bytes)")
+        return
+
+    try:
+        with zipfile.ZipFile(epub_path, "r") as zf:
+            bad_member = zf.testzip()
+            if bad_member is not None:
+                r.fail(label, f"Corrupt ZIP member: {bad_member}")
+                return
+            infos = zf.infolist()
+            if not infos or infos[0].filename != "mimetype":
+                r.fail(label, f"First ZIP entry must be 'mimetype', got {infos[0].filename if infos else 'empty'}")
+                return
+            if infos[0].compress_type != zipfile.ZIP_STORED:
+                r.fail(label, f"mimetype must be ZIP_STORED, got compress_type={infos[0].compress_type}")
+                return
+            mime_bytes = zf.read("mimetype")
+            if mime_bytes != b"application/epub+zip":
+                r.fail(label, f"mimetype exact content mismatch: {mime_bytes!r}")
+                return
+
+            names = set(zf.namelist())
+            required = {
+                "META-INF/container.xml",
+                "OEBPS/content.opf",
+                "OEBPS/nav.xhtml",
+                "OEBPS/toc.ncx",
+                "OEBPS/cover.png",
+                "OEBPS/cover.xhtml",
+                "OEBPS/style.css",
+            }
+            missing = sorted(required - names)
+            if missing:
+                r.fail(label, f"Missing required entries: {', '.join(missing)}")
+                return
+
+            cover_bytes = zf.read("OEBPS/cover.png")
+            if not cover_bytes.startswith(b"\x89PNG\r\n\x1a\n") or len(cover_bytes) < 2000:
+                r.fail(label, f"Invalid PNG cover ({len(cover_bytes)} bytes)")
+                return
+
+            css_text = zf.read("OEBPS/style.css").decode("utf-8")
+            body_block = re.search(r"body\s*\{([^}]*)\}", css_text, flags=re.IGNORECASE | re.DOTALL)
+            if body_block and re.search(r"\b(?:background(?:-color)?|color)\s*:", body_block.group(1), flags=re.IGNORECASE):
+                r.fail(label, "style.css hardcodes background/color on body (conflicts with WeRead themes)")
+                return
+            if re.search(r"rgba\s*\(", css_text, flags=re.IGNORECASE):
+                r.fail(label, "style.css contains forbidden rgba(...) (breaks WeRead themes)")
+                return
+            if re.search(r"opacity\s*:\s*0?\.\d+", css_text, flags=re.IGNORECASE):
+                r.fail(label, "style.css contains forbidden opacity < 1 (dims text in WeRead)")
+                return
+            non_trans_bg = [
+                val.strip()
+                for val in re.findall(r"background(?:-color)?\s*:\s*([^;}\n]+)", css_text, flags=re.IGNORECASE)
+                if val.strip().lower() != "transparent"
+            ]
+            if non_trans_bg:
+                r.fail(label, f"style.css contains non-transparent background: {non_trans_bg[:3]}")
+                return
+            if ".ns-quote" not in css_text or ".thesis-box" not in css_text:
+                r.fail(label, "style.css missing .ns-quote or .thesis-box rules")
+                return
+
+            chap_files = sorted(n for n in names if re.match(r"^OEBPS/chap_\d+\.xhtml$", n))
+            if expected_articles is not None and len(chap_files) != expected_articles:
+                r.fail(label, f"Chapter count {len(chap_files)} != article count {expected_articles}")
+                return
+            if not chap_files:
+                r.fail(label, "No chapter XHTML files found in EPUB")
+                return
+
+            # Strict XML parse check + ban native <blockquote> in chapters/cover
+            xml_errors: list[str] = []
+            raw_bq_files: list[str] = []
+            for nm in sorted(names):
+                if nm.endswith((".xml", ".opf", ".ncx", ".xhtml")):
+                    raw_bytes = zf.read(nm)
+                    try:
+                        ET.fromstring(raw_bytes)
+                    except ET.ParseError as exc:
+                        xml_errors.append(f"{nm}: {exc}")
+                    if nm.endswith(".xhtml") and b"<blockquote" in raw_bytes.lower():
+                        raw_bq_files.append(nm)
+            if xml_errors:
+                r.fail(f"{label} XML", "; ".join(xml_errors[:5]))
+                return
+            if raw_bq_files:
+                r.fail(f"{label} WeRead quotes", f"Native <blockquote> found in: {', '.join(raw_bq_files[:5])}")
+                return
+
+            if digest_indices:
+                nav_text = zf.read("OEBPS/nav.xhtml").decode("utf-8")
+                ncx_text = zf.read("OEBPS/toc.ncx").decode("utf-8")
+                if "摘要" not in nav_text or "摘要" not in ncx_text:
+                    r.fail(f"{label} digest TOC", "Digest markers missing from nav.xhtml or toc.ncx")
+                    return
+                missing_digest_kicker: list[str] = []
+                for idx in digest_indices:
+                    ch_name = f"OEBPS/chap_{idx:02d}.xhtml"
+                    ch_text = zf.read(ch_name).decode("utf-8")
+                    if "精选摘要" not in ch_text:
+                        missing_digest_kicker.append(ch_name)
+                if missing_digest_kicker:
+                    r.fail(f"{label} digest kicker", f"Missing '精选摘要' metadata in: {', '.join(missing_digest_kicker[:5])}")
+                    return
+
+            r.ok(
+                label,
+                f"Valid WeRead EPUB | {len(chap_files)} chapters | {round(size_bytes / 1024, 1)} KB | mimetype STORED | zero rgba/opaque-bg/blockquote | all XML valid",
+            )
+    except Exception as exc:
+        r.fail(label, str(exc))
+
+
 def check_epub_packages(r: CheckRunner, issue_dates: list[str]) -> None:
     epub_dir = DOCS_DIR / "epub"
     for d in issue_dates:
@@ -581,107 +802,10 @@ def check_epub_packages(r: CheckRunner, issue_dates: list[str]) -> None:
         if not issue_path.exists():
             r.fail(f"EPUB {d}", f"Missing source issue JSON {issue_path.name}")
             continue
-        expected_articles = len((json.loads(issue_path.read_text(encoding="utf-8")).get("articles") or []))
-        if not epub_path.exists():
-            r.fail(f"EPUB {d}", f"Missing {epub_path.relative_to(ROOT_DIR)}")
-            continue
-
-        size_bytes = epub_path.stat().st_size
-        if size_bytes < 15_000:
-            r.fail(f"EPUB {d}", f"File suspiciously small ({size_bytes} bytes)")
-            continue
-
-        try:
-            with zipfile.ZipFile(epub_path, "r") as zf:
-                bad_member = zf.testzip()
-                if bad_member is not None:
-                    r.fail(f"EPUB {d}", f"Corrupt ZIP member: {bad_member}")
-                    continue
-                infos = zf.infolist()
-                if not infos or infos[0].filename != "mimetype":
-                    r.fail(f"EPUB {d}", f"First ZIP entry must be 'mimetype', got {infos[0].filename if infos else 'empty'}")
-                    continue
-                if infos[0].compress_type != zipfile.ZIP_STORED:
-                    r.fail(f"EPUB {d}", f"mimetype must be ZIP_STORED, got compress_type={infos[0].compress_type}")
-                    continue
-                mime_bytes = zf.read("mimetype")
-                if mime_bytes != b"application/epub+zip":
-                    r.fail(f"EPUB {d}", f"mimetype exact content mismatch: {mime_bytes!r}")
-                    continue
-
-                names = set(zf.namelist())
-                required = {
-                    "META-INF/container.xml",
-                    "OEBPS/content.opf",
-                    "OEBPS/nav.xhtml",
-                    "OEBPS/toc.ncx",
-                    "OEBPS/cover.png",
-                    "OEBPS/cover.xhtml",
-                    "OEBPS/style.css",
-                }
-                missing = sorted(required - names)
-                if missing:
-                    r.fail(f"EPUB {d}", f"Missing required entries: {', '.join(missing)}")
-                    continue
-
-                cover_bytes = zf.read("OEBPS/cover.png")
-                if not cover_bytes.startswith(b"\x89PNG\r\n\x1a\n") or len(cover_bytes) < 2000:
-                    r.fail(f"EPUB {d}", f"Invalid PNG cover ({len(cover_bytes)} bytes)")
-                    continue
-
-                css_text = zf.read("OEBPS/style.css").decode("utf-8")
-                body_block = re.search(r"body\s*\{([^}]*)\}", css_text, flags=re.IGNORECASE | re.DOTALL)
-                if body_block and re.search(r"\b(?:background(?:-color)?|color)\s*:", body_block.group(1), flags=re.IGNORECASE):
-                    r.fail(f"EPUB {d}", "style.css hardcodes background/color on body (conflicts with WeRead themes)")
-                    continue
-                if re.search(r"rgba\s*\(", css_text, flags=re.IGNORECASE):
-                    r.fail(f"EPUB {d}", "style.css contains forbidden rgba(...) (breaks WeRead themes)")
-                    continue
-                if re.search(r"opacity\s*:\s*0?\.\d+", css_text, flags=re.IGNORECASE):
-                    r.fail(f"EPUB {d}", "style.css contains forbidden opacity < 1 (dims text in WeRead)")
-                    continue
-                non_trans_bg = [
-                    val.strip()
-                    for val in re.findall(r"background(?:-color)?\s*:\s*([^;}\n]+)", css_text, flags=re.IGNORECASE)
-                    if val.strip().lower() != "transparent"
-                ]
-                if non_trans_bg:
-                    r.fail(f"EPUB {d}", f"style.css contains non-transparent background: {non_trans_bg[:3]}")
-                    continue
-                if ".ns-quote" not in css_text or ".thesis-box" not in css_text:
-                    r.fail(f"EPUB {d}", "style.css missing .ns-quote or .thesis-box rules")
-                    continue
-
-                chap_files = sorted(n for n in names if re.match(r"^OEBPS/chap_\d+\.xhtml$", n))
-                if len(chap_files) != expected_articles:
-                    r.fail(f"EPUB {d}", f"Chapter count {len(chap_files)} != article count {expected_articles}")
-                    continue
-
-                # Strict XML parse check + ban native <blockquote> in chapters/cover
-                xml_errors: list[str] = []
-                raw_bq_files: list[str] = []
-                for nm in sorted(names):
-                    if nm.endswith((".xml", ".opf", ".ncx", ".xhtml")):
-                        raw_bytes = zf.read(nm)
-                        try:
-                            ET.fromstring(raw_bytes)
-                        except ET.ParseError as exc:
-                            xml_errors.append(f"{nm}: {exc}")
-                        if nm.endswith(".xhtml") and b"<blockquote" in raw_bytes.lower():
-                            raw_bq_files.append(nm)
-                if xml_errors:
-                    r.fail(f"EPUB {d} XML", "; ".join(xml_errors[:5]))
-                    continue
-                if raw_bq_files:
-                    r.fail(f"EPUB {d} WeRead quotes", f"Native <blockquote> found in: {', '.join(raw_bq_files[:5])}")
-                    continue
-
-                r.ok(
-                    f"EPUB {d}",
-                    f"Valid WeRead EPUB | {len(chap_files)} chapters | {round(size_bytes / 1024, 1)} KB | mimetype STORED | zero rgba/opaque-bg/blockquote | all XML valid",
-                )
-        except Exception as exc:
-            r.fail(f"EPUB {d}", str(exc))
+        issue = json.loads(issue_path.read_text(encoding="utf-8"))
+        articles = issue.get("articles") or []
+        digest_indices = [i for i, a in enumerate(articles, start=1) if a.get("genre") == "digest"]
+        _validate_single_epub(r, f"EPUB {d}", epub_path, expected_articles=len(articles), digest_indices=digest_indices)
 
 
 def check_http_smoke(r: CheckRunner, issue_dates: list[str]) -> None:
@@ -734,10 +858,51 @@ def check_http_smoke(r: CheckRunner, issue_dates: list[str]) -> None:
         r.ok("Local HTTP smoke test", f"All {len(paths)} endpoints returned HTTP 200 with valid payloads")
 
 
+def run_offline_verification(r: CheckRunner, issue_json_str: str, epub_path_str: str) -> None:
+    expected_articles: int | None = None
+    digest_indices: list[int] | None = None
+
+    if issue_json_str:
+        issue_path = Path(issue_json_str)
+        if not issue_path.exists():
+            r.fail("Offline issue presence", f"Missing {issue_path}")
+        else:
+            try:
+                issue = json.loads(issue_path.read_text(encoding="utf-8"))
+            except Exception as exc:
+                r.fail("Offline issue JSON", str(exc))
+            else:
+                arts = _validate_issue_payload(r, f"Offline issue {issue_path.name}", issue)
+                if arts:
+                    expected_articles = len(arts)
+                    digest_indices = [i for i, a in enumerate(arts, start=1) if a.get("genre") == "digest"]
+
+    if epub_path_str:
+        epub_path = Path(epub_path_str)
+        _validate_single_epub(
+            r,
+            f"Offline EPUB {epub_path.name}",
+            epub_path,
+            expected_articles=expected_articles,
+            digest_indices=digest_indices,
+        )
+
+
 def main() -> int:
-    expected_date = os.environ.get("NS_VERIFY_DATE", "2026-12-27")
+    p = argparse.ArgumentParser(description="NightSignal v2.3 Verification Oracle")
+    p.add_argument("--offline-issue", default="", help="Validate a standalone offline issue JSON file")
+    p.add_argument("--offline-epub", default="", help="Validate a standalone offline WeRead EPUB file")
+    args = p.parse_args()
+
     r = CheckRunner()
-    print("=== NightSignal v2.2 Verification Oracle ===")
+    if args.offline_issue or args.offline_epub:
+        print("=== NightSignal v2.3 Offline Verification Oracle ===")
+        run_offline_verification(r, args.offline_issue, args.offline_epub)
+        print(f"\nSummary: {len(r.passed)} passed, {len(r.failures)} failed")
+        return 0 if not r.failures else 1
+
+    expected_date = os.environ.get("NS_VERIFY_DATE", "2026-12-27")
+    print("=== NightSignal v2.3 Verification Oracle ===")
     check_python_and_yaml(r)
     check_optical_colors(r)
     check_quote_contrast_and_cache_bust(r)

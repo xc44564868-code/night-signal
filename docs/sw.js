@@ -6,16 +6,16 @@
  * - Stale-While-Revalidate + 30-issue LRU for immutable issue JSONs
  */
 
-const SHELL_VERSION = 'ns-shell-2026-12-27-e73e358d';
+const SHELL_VERSION = 'ns-shell-2026-12-28-dualtier';
 const ISSUE_CACHE = 'ns-issues-v1';
 const MAX_CACHED_ISSUES = 30;
 
 const SHELL_ASSETS = [
   './',
   './index.html',
-  './styles.css?v=20261226',
-  './app.js?v=20261226',
-  './db.js?v=20261226',
+  './styles.css?v=20261228',
+  './app.js?v=20261228',
+  './db.js?v=20261228',
   './manifest.webmanifest',
   './icons/icon.svg',
   './icons/icon-192.png',

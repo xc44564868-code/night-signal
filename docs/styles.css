@@ -27,6 +27,8 @@
   --accent-primary-soft: rgba(196, 149, 90, 0.14);
   --accent-secondary: #7E9C82;
   --accent-secondary-soft: rgba(126, 156, 130, 0.13);
+  --accent-digest: #B09D88;
+  --accent-digest-soft: rgba(176, 157, 136, 0.15);
   --selection-bg: rgba(196, 149, 90, 0.24);
   --shadow-panel: 0 20px 50px rgba(10, 9, 8, 0.56);
 }
@@ -57,6 +59,8 @@
   --accent-primary-soft: rgba(110, 148, 184, 0.15);
   --accent-secondary: #689D94;
   --accent-secondary-soft: rgba(104, 157, 148, 0.14);
+  --accent-digest: #97A6BD;
+  --accent-digest-soft: rgba(151, 166, 189, 0.15);
   --selection-bg: rgba(110, 148, 184, 0.26);
   --shadow-panel: 0 20px 50px rgba(8, 10, 14, 0.6);
 }
@@ -559,6 +563,11 @@ a:hover {
 .badge-genre-playbook {
   background-color: var(--accent-secondary-soft);
   color: var(--accent-secondary);
+}
+
+.badge-genre-digest {
+  background-color: var(--accent-digest-soft);
+  color: var(--accent-digest);
 }
 
 .card-source {
