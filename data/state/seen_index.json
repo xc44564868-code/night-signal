@@ -3382,5 +3382,245 @@
     "status": "rejected",
     "date": "2026-12-29",
     "max_points": 0
+  },
+  "e0ecc47f6ea7": {
+    "url": "https://blog.gdeltproject.org/gemini-at-scale-understanding-tokens-in-the-real-world-a-small-batch-analysis-of-400m-tokens/",
+    "status": "published",
+    "date": "2026-12-30",
+    "max_points": 0
+  },
+  "d99794ebff46": {
+    "url": "https://lucumr.pocoo.org/2026/1/14/minijinja-go-port/",
+    "status": "published",
+    "date": "2026-12-30",
+    "max_points": 0
+  },
+  "7632954449dd": {
+    "url": "https://thescoop.org/archives/2025/06/09/how-openelections-uses-llms/",
+    "status": "published",
+    "date": "2026-12-30",
+    "max_points": 0
+  },
+  "6f1bd78618f5": {
+    "url": "https://simonwillison.net/2024/Oct/17/video-scraping/",
+    "status": "published",
+    "date": "2026-12-30",
+    "max_points": 0
+  },
+  "1bd3a9b041c2": {
+    "url": "https://dropbox.tech/machine-learning/optimizing-dropbox-dash-relevance-judge-with-dspy",
+    "status": "published",
+    "date": "2026-12-30",
+    "max_points": 0
+  },
+  "293d0f966169": {
+    "url": "https://openai.com/index/harness-engineering/",
+    "status": "published",
+    "date": "2026-12-30",
+    "max_points": 0
+  },
+  "a63609684a3a": {
+    "url": "https://hamel.dev/blog/posts/evals/",
+    "status": "published",
+    "date": "2026-12-30",
+    "max_points": 0
+  },
+  "6547bd7a9d95": {
+    "url": "https://www.alexejgossmann.com/LLMs-for-spaced-repetition/",
+    "status": "published",
+    "date": "2026-12-30",
+    "max_points": 0
+  },
+  "2e54d7f039ed": {
+    "url": "https://oneusefulthing.substack.com/p/automating-creativity",
+    "status": "published",
+    "date": "2026-12-30",
+    "max_points": 0
+  },
+  "d99251639f8d": {
+    "url": "https://steipete.me/posts/2025/shipping-at-inference-speed/",
+    "status": "published",
+    "date": "2026-12-30",
+    "max_points": 0
+  },
+  "5267891fe797": {
+    "url": "https://blog.wilsonl.in/search-engine/",
+    "status": "published",
+    "date": "2026-12-30",
+    "max_points": 0
+  },
+  "1eba12a4a8fa": {
+    "url": "https://www.anthropic.com/engineering/building-c-compiler",
+    "status": "published",
+    "date": "2026-12-30",
+    "max_points": 0
+  },
+  "73f20efde5e4": {
+    "url": "https://www.rooperainisto.com/liwa",
+    "status": "published",
+    "date": "2026-12-30",
+    "max_points": 0
+  },
+  "a3afc1e8c7c2": {
+    "url": "https://www.anthropic.com/engineering/multi-agent-research-system",
+    "status": "published",
+    "date": "2026-12-30",
+    "max_points": 0
+  },
+  "9fa759b72385": {
+    "url": "https://www.anthropic.com/engineering/harness-design-long-running-apps",
+    "status": "published",
+    "date": "2026-12-30",
+    "max_points": 0
+  },
+  "ec1ec9e0374f": {
+    "url": "https://github.com/Shopify/liquid/pull/2056",
+    "status": "published",
+    "date": "2026-12-30",
+    "max_points": 0
+  },
+  "e7d001b9ef98": {
+    "url": "https://www.nature.com/articles/s41598-025-97652-6",
+    "status": "published",
+    "date": "2026-12-30",
+    "max_points": 0
+  },
+  "ea6fc23b5ac6": {
+    "url": "https://arxiv.org/abs/2506.08872",
+    "status": "published",
+    "date": "2026-12-30",
+    "max_points": 0
+  },
+  "311a16be299f": {
+    "url": "https://blog.gdeltproject.org/behind-the-scenes-examining-estimating-token-consumption-for-large-gemini-runs-especially-thinking-tokens/",
+    "status": "published",
+    "date": "2026-12-30",
+    "max_points": 0
+  },
+  "07852fd14234": {
+    "url": "https://theailiveshow.com/creator-sessions/7-kavan-the-kid-16-days-per-episode-chronicles-of-bone/",
+    "status": "published",
+    "date": "2026-12-30",
+    "max_points": 0
+  },
+  "f226959a357f": {
+    "url": "https://github.com/karpathy/autoresearch",
+    "status": "published",
+    "date": "2026-12-30",
+    "max_points": 0
+  },
+  "a58f64ee2517": {
+    "url": "https://github.com/elbruno/weekly-ai-news-digest",
+    "status": "published",
+    "date": "2026-12-30",
+    "max_points": 0
+  },
+  "3b77d936422b": {
+    "url": "https://arxiv.org/abs/2512.23633",
+    "status": "published",
+    "date": "2026-12-30",
+    "max_points": 0
+  },
+  "b92ecc6bc09f": {
+    "url": "https://arxiv.org/abs/2505.24477",
+    "status": "published",
+    "date": "2026-12-30",
+    "max_points": 0
+  },
+  "695f2b6aa235": {
+    "url": "https://arxiv.org/abs/2402.07862",
+    "status": "published",
+    "date": "2026-12-30",
+    "max_points": 0
+  },
+  "91fc906a9943": {
+    "url": "https://gist.github.com/karpathy/442a6bf555914893e9891c11519de94f",
+    "status": "published",
+    "date": "2026-12-30",
+    "max_points": 0
+  },
+  "14dfeb9efb8e": {
+    "url": "https://steipete.me/posts/just-talk-to-it",
+    "status": "published",
+    "date": "2026-12-30",
+    "max_points": 0
+  },
+  "59a366a1495b": {
+    "url": "https://ghuntley.com/ralph/",
+    "status": "published",
+    "date": "2026-12-30",
+    "max_points": 0
+  },
+  "fa68b9096986": {
+    "url": "https://arxiv.org/abs/2412.16429",
+    "status": "published",
+    "date": "2026-12-30",
+    "max_points": 0
+  },
+  "140b31987b58": {
+    "url": "https://leonfurze.com/2024/01/31/behind-the-scenes-writing-practical-ai-strategies/",
+    "status": "published",
+    "date": "2026-12-30",
+    "max_points": 0
+  },
+  "0b9838f8fcc4": {
+    "url": "https://aumgolly.com/docs/books/aum-golly-2/",
+    "status": "published",
+    "date": "2026-12-30",
+    "max_points": 0
+  },
+  "a5a35866ec4a": {
+    "url": "https://www.aiweirdness.com/skyknit-when-knitters-teamed-up-with-18-04-19/",
+    "status": "published",
+    "date": "2026-12-30",
+    "max_points": 0
+  },
+  "d42fad4e939c": {
+    "url": "https://github.com/steipete/CodexBar",
+    "status": "published",
+    "date": "2026-12-30",
+    "max_points": 0
+  },
+  "a84625be44bd": {
+    "url": "https://eugeneyan.com/writing/aligneval",
+    "status": "published",
+    "date": "2026-12-30",
+    "max_points": 0
+  },
+  "26d4d1f10b77": {
+    "url": "https://github.com/nvk/llm-wiki",
+    "status": "published",
+    "date": "2026-12-30",
+    "max_points": 0
+  },
+  "e5976422ae1a": {
+    "url": "https://github.com/roberthuynh/dau-tones",
+    "status": "published",
+    "date": "2026-12-30",
+    "max_points": 0
+  },
+  "2f989f6cd46b": {
+    "url": "https://github.com/gavrielc/Nano-PDF",
+    "status": "published",
+    "date": "2026-12-30",
+    "max_points": 0
+  },
+  "bb97f71f8abb": {
+    "url": "https://github.com/eRuaro/open-gemini-deep-research",
+    "status": "published",
+    "date": "2026-12-30",
+    "max_points": 0
+  },
+  "8d724962e731": {
+    "url": "https://gwern.net/gpt-3",
+    "status": "published",
+    "date": "2026-12-30",
+    "max_points": 0
+  },
+  "5fb9b3409810": {
+    "url": "https://arxiv.org/abs/2310.13014",
+    "status": "published",
+    "date": "2026-12-30",
+    "max_points": 0
   }
 }

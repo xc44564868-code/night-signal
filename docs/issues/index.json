@@ -1,7 +1,30 @@
 {
-  "updated_at": "2026-12-29 06:06:20",
-  "latest": "2026-12-29",
+  "updated_at": "2026-12-30 06:21:15",
+  "latest": "2026-12-30",
   "issues": [
+    {
+      "date": "2026-12-30",
+      "file": "2026-12-30.json",
+      "tier": "standard",
+      "issue_title": "NightSignal 特刊 · 今晚，把 Token 变成成果",
+      "editor_note": "2026 年 12 月 30 日常规精选档，共 10 篇深度全文与 30 篇精选摘要。额度刷新前，先定好今晚要交付的东西：一套能复习的卡片、一份带证据的选题档案，或一个能自己验收的小工具。另一条主线从一个小创意出发，看创作者如何批量生成、筛掉无效候选，再把少数好结果做成成品。文中区分作者原始记录、独立实测与编辑提出的当晚实验。",
+      "article_count": 40,
+      "deep_count": 10,
+      "digest_count": 30,
+      "total_read_min": 146,
+      "category_counts": {
+        "playbooks": 14,
+        "builders": 13,
+        "engineering": 4,
+        "cognition": 9
+      },
+      "genre_counts": {
+        "essay": 0,
+        "playbook": 10,
+        "digest": 30
+      },
+      "version_hash": "a6e86251"
+    },
     {
       "date": "2026-12-29",
       "file": "2026-12-29.json",
