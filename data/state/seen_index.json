@@ -1873,9 +1873,9 @@
   },
   "32376f983eb9": {
     "url": "https://news.ycombinator.com/item?id=50927814",
-    "status": "rejected",
-    "date": "2026-12-26",
-    "max_points": 1933
+    "status": "published",
+    "date": "2026-12-31",
+    "max_points": 1937
   },
   "b0b77e5fc8b5": {
     "url": "https://www.ownyourphone.org/",
@@ -3622,5 +3622,239 @@
     "status": "published",
     "date": "2026-12-30",
     "max_points": 0
+  },
+  "5e4cc9707d8e": {
+    "url": "https://tiamopastoor.com/blog/2026/12/fall-2026-update/",
+    "status": "published",
+    "date": "2026-12-31",
+    "max_points": 0
+  },
+  "8b500ba8207b": {
+    "url": "https://orca.dev/docs/cli/orchestration",
+    "status": "published",
+    "date": "2026-12-31",
+    "max_points": 0
+  },
+  "fcf6ecbf99ca": {
+    "url": "https://decoding.io/2026/12/how-to-use-ai-for-gtd-an-introduction-to-my-system/",
+    "status": "published",
+    "date": "2026-12-31",
+    "max_points": 0
+  },
+  "f745b45ebb24": {
+    "url": "https://dev.to/jonatas_pereira/i-built-a-team-of-ai-agents-the-bottleneck-was-me-e67",
+    "status": "published",
+    "date": "2026-12-31",
+    "max_points": 0
+  },
+  "4d1799f23446": {
+    "url": "https://piotrkulpinski.com/posts/running-parallel-agents/",
+    "status": "published",
+    "date": "2026-12-31",
+    "max_points": 0
+  },
+  "9b79b1ff70eb": {
+    "url": "https://mikezornek.com/posts/2026/12/ai-workflow-notes/",
+    "status": "published",
+    "date": "2026-12-31",
+    "max_points": 0
+  },
+  "d392b4b7294c": {
+    "url": "https://embeddedartistry.com/blog/2026/12/16/what-ive-done-with-coding-agents-in-2026/",
+    "status": "published",
+    "date": "2026-12-31",
+    "max_points": 0
+  },
+  "0b4c1cee1723": {
+    "url": "https://alfredlua.com/annual-review-2026",
+    "status": "published",
+    "date": "2026-12-31",
+    "max_points": 0
+  },
+  "52762b8ce8c1": {
+    "url": "https://github.com/AgentlyLabs/OpenFactory",
+    "status": "published",
+    "date": "2026-12-31",
+    "max_points": 1409
+  },
+  "c39cf6b6277c": {
+    "url": "https://www.kenst.com/my-ai-tooling-stack-the-december-2026-edition/",
+    "status": "published",
+    "date": "2026-12-31",
+    "max_points": 0
+  },
+  "dc5f32d94c2f": {
+    "url": "https://www.paulsgameblog.com/2026/12/01/side-project-pivot/",
+    "status": "published",
+    "date": "2026-12-31",
+    "max_points": 0
+  },
+  "145819ec67a0": {
+    "url": "https://barretblake.dev/posts/development/2026/12/year-in-code-2026-retro/",
+    "status": "published",
+    "date": "2026-12-31",
+    "max_points": 0
+  },
+  "b180a6ac11e9": {
+    "url": "https://ajaydsouza.com/ai-and-i/",
+    "status": "published",
+    "date": "2026-12-31",
+    "max_points": 0
+  },
+  "d14dd61a6152": {
+    "url": "https://www.digitalcameraworld.com/tech/artificial-intelligence/do-i-use-ai-its-the-question-i-get-asked-most-often-as-a-pro-photographer-and-the-one-most-people-get-confused-by",
+    "status": "published",
+    "date": "2026-12-31",
+    "max_points": 0
+  },
+  "23bd3645f09b": {
+    "url": "https://book.oiloil.org/en/blog/orca-one-person-ai-team",
+    "status": "published",
+    "date": "2026-12-31",
+    "max_points": 0
+  },
+  "2c8f7f5fd2b8": {
+    "url": "https://www.aaronguo.com/blogs/2026-year-in-review",
+    "status": "published",
+    "date": "2026-12-31",
+    "max_points": 0
+  },
+  "b8d161c59276": {
+    "url": "https://github.com/ashhart/Orbit",
+    "status": "published",
+    "date": "2026-12-31",
+    "max_points": 468
+  },
+  "dcc9f10ee6bf": {
+    "url": "https://github.com/AliSharjeell/BUADive",
+    "status": "published",
+    "date": "2026-12-31",
+    "max_points": 1354
+  },
+  "00f8a59f8694": {
+    "url": "https://github.com/adaptyteam/paywall-expert",
+    "status": "published",
+    "date": "2026-12-31",
+    "max_points": 1282
+  },
+  "0ca3e8b53fba": {
+    "url": "https://github.com/every-app/openhawk",
+    "status": "published",
+    "date": "2026-12-31",
+    "max_points": 636
+  },
+  "873699fb0f16": {
+    "url": "https://github.com/farrashaykar/not-just-x",
+    "status": "published",
+    "date": "2026-12-31",
+    "max_points": 667
+  },
+  "b43fb694a889": {
+    "url": "https://simonwillison.net/2026/Dec/29/advent-calendar-retrospective/",
+    "status": "published",
+    "date": "2026-12-31",
+    "max_points": 0
+  },
+  "0f389c87d3fb": {
+    "url": "https://note.com/tfcxzaqwerds/n/n0eda8a3e29f0?hl=en",
+    "status": "published",
+    "date": "2026-12-31",
+    "max_points": 0
+  },
+  "a7dfbe569525": {
+    "url": "https://zerowic.com/ai/ai-brain-archive-knowledge/",
+    "status": "published",
+    "date": "2026-12-31",
+    "max_points": 0
+  },
+  "badeb18551ac": {
+    "url": "https://zerowic.com/ai/creating-more-posting-less/",
+    "status": "published",
+    "date": "2026-12-31",
+    "max_points": 0
+  },
+  "ba45a60b043c": {
+    "url": "https://github.com/anomalyco/bleed",
+    "status": "published",
+    "date": "2026-12-31",
+    "max_points": 478
+  },
+  "a93bd4136c8d": {
+    "url": "https://github.com/DeadInternetStudios/wet-pixels",
+    "status": "published",
+    "date": "2026-12-31",
+    "max_points": 2971
+  },
+  "487207a564b1": {
+    "url": "https://gracefulliberty.com/articles/document-everything/",
+    "status": "published",
+    "date": "2026-12-31",
+    "max_points": 56
+  },
+  "1a8c5012aad1": {
+    "url": "https://mntre.com/media/reform_md/2026-12-12-mnt-ai-policy.html",
+    "status": "published",
+    "date": "2026-12-31",
+    "max_points": 168
+  },
+  "6520b0c00efc": {
+    "url": "https://rzkowski.com/writing/hiatus-a-year-away-from-personal-ai-projects/",
+    "status": "published",
+    "date": "2026-12-31",
+    "max_points": 0
+  },
+  "004c6f9a743d": {
+    "url": "https://www.dbreunig.com/2026/12/29/can-you-master-a-tool-you-can-t-understand.html",
+    "status": "published",
+    "date": "2026-12-31",
+    "max_points": 0
+  },
+  "c72ae5760855": {
+    "url": "https://news.ycombinator.com/item?id=50906074",
+    "status": "published",
+    "date": "2026-12-31",
+    "max_points": 689
+  },
+  "bfc004ad6880": {
+    "url": "https://peaceandmake.com/on-my-mind/my-year-of-sewing-2026/",
+    "status": "published",
+    "date": "2026-12-31",
+    "max_points": 0
+  },
+  "5f58fa730940": {
+    "url": "https://news.ycombinator.com/item?id=51109767",
+    "status": "published",
+    "date": "2026-12-31",
+    "max_points": 838
+  },
+  "746e36a1457d": {
+    "url": "https://news.ycombinator.com/item?id=50805617",
+    "status": "published",
+    "date": "2026-12-31",
+    "max_points": 1554
+  },
+  "b9c6a0b274dd": {
+    "url": "https://hkattelu.com/blog/why-is-everyone-making-the-same-game/",
+    "status": "published",
+    "date": "2026-12-31",
+    "max_points": 682
+  },
+  "9d0b38f89731": {
+    "url": "https://hatchery.build/blog/the-bitter-lesson-for-agent-memory",
+    "status": "published",
+    "date": "2026-12-31",
+    "max_points": 722
+  },
+  "552c0ae5b98d": {
+    "url": "https://serce.me/posts/2026-12-29-the-next-wave-of-software-innovation-will-come-from-removing-layers",
+    "status": "published",
+    "date": "2026-12-31",
+    "max_points": 30
+  },
+  "6dee9d87e9d0": {
+    "url": "https://go.dev/blog/llm-era",
+    "status": "published",
+    "date": "2026-12-31",
+    "max_points": 534
   }
 }

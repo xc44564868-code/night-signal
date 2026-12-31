@@ -1,7 +1,30 @@
 {
-  "updated_at": "2026-12-30 06:21:15",
-  "latest": "2026-12-30",
+  "updated_at": "2026-12-31 17:30:28",
+  "latest": "2026-12-31",
   "issues": [
+    {
+      "date": "2026-12-31",
+      "file": "2026-12-31.json",
+      "tier": "standard",
+      "issue_title": "NightSignal · 多项目怎么做得完 · 2026-12-31",
+      "editor_note": "忙时先看三篇。《精力低的时候，怎样把大项目缩成今天做得完的一步》、《用 Orca 派一篇稿的核查任务：从任务书到验收》、《用项目日志和书签，接回被打断的工作》。今天先列出所有在做的事，只给一项留专注时间，再给一项安排可独立验收的并行工作。暂停其余项时，记下一步和重启条件。本期收录十篇深读与三十篇摘要。",
+      "article_count": 40,
+      "deep_count": 10,
+      "digest_count": 30,
+      "total_read_min": 187,
+      "category_counts": {
+        "playbooks": 13,
+        "builders": 13,
+        "engineering": 5,
+        "cognition": 9
+      },
+      "genre_counts": {
+        "essay": 0,
+        "playbook": 10,
+        "digest": 30
+      },
+      "version_hash": "326d8313"
+    },
     {
       "date": "2026-12-30",
       "file": "2026-12-30.json",
