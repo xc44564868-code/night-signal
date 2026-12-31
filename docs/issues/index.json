@@ -1,7 +1,30 @@
 {
-  "updated_at": "2026-12-31 17:30:28",
-  "latest": "2026-12-31",
+  "updated_at": "2027-01-01 07:43:19",
+  "latest": "2027-01-01",
   "issues": [
+    {
+      "date": "2027-01-01",
+      "file": "2027-01-01.json",
+      "tier": "standard",
+      "issue_title": "NightSignal 深度特刊 · 2027-01-01",
+      "editor_note": "本期采用常规精选档（10 篇深度全文 + 30 篇高信噪比精选摘要），涵盖海外一线实战玩法、爆款项目变现、轻量实用工程与深度认知思考。请调暗灯光，安心阅读。",
+      "article_count": 40,
+      "deep_count": 10,
+      "digest_count": 30,
+      "total_read_min": 222,
+      "category_counts": {
+        "playbooks": 13,
+        "builders": 13,
+        "engineering": 5,
+        "cognition": 9
+      },
+      "genre_counts": {
+        "essay": 6,
+        "playbook": 4,
+        "digest": 30
+      },
+      "version_hash": "cb6342c5"
+    },
     {
       "date": "2026-12-31",
       "file": "2026-12-31.json",

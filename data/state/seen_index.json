@@ -440,14 +440,14 @@
   "6d51f40fb8c4": {
     "url": "https://github.com/khanhduytran0/3uFPSync",
     "status": "rejected",
-    "date": "2026-12-29",
-    "max_points": 2251
+    "date": "2027-01-01",
+    "max_points": 2281
   },
   "1d2a9d946578": {
     "url": "https://github.com/aliumutidiz/frame-rust",
     "status": "rejected",
-    "date": "2026-12-29",
-    "max_points": 2577
+    "date": "2027-01-01",
+    "max_points": 2876
   },
   "a023d7cc38cb": {
     "url": "https://github.com/Covex-Code/covex-neuron",
@@ -1616,8 +1616,8 @@
   "314b53f58d6d": {
     "url": "https://github.com/Taichu-AI/ZDTaichu5.1-4B",
     "status": "rejected",
-    "date": "2026-12-25",
-    "max_points": 2518
+    "date": "2027-01-01",
+    "max_points": 3364
   },
   "38d5cd24d50d": {
     "url": "https://mgba.io/2026/12/23/mgba-0.11.0/",
@@ -2042,8 +2042,8 @@
   "d133741a2da2": {
     "url": "https://github.com/yetone/alma",
     "status": "rejected",
-    "date": "2026-12-29",
-    "max_points": 7655
+    "date": "2027-01-01",
+    "max_points": 8470
   },
   "a3cc41901f8a": {
     "url": "https://abhi.now/blog/an-eink-keychain-thing/",
@@ -3200,8 +3200,8 @@
   "82e10199610c": {
     "url": "https://github.com/yushu-ing/MacOverseas",
     "status": "rejected",
-    "date": "2026-12-29",
-    "max_points": 1997
+    "date": "2027-01-01",
+    "max_points": 2047
   },
   "67327a241117": {
     "url": "https://jbkempf.com/blog/2026/multimedia-patents-mpeg-1-2-4/",
@@ -3856,5 +3856,485 @@
     "status": "published",
     "date": "2026-12-31",
     "max_points": 534
+  },
+  "177a93e01cea": {
+    "url": "https://claude-safety-audit.hambonethewise.workers.dev",
+    "status": "published",
+    "date": "2027-01-01",
+    "max_points": 116
+  },
+  "24df21b4ed5c": {
+    "url": "https://github.com/andrew-babo/gflow4ai",
+    "status": "published",
+    "date": "2027-01-01",
+    "max_points": 2157
+  },
+  "3d555aef275b": {
+    "url": "https://trinkle23897.github.io/beating-neural-nets/",
+    "status": "published",
+    "date": "2027-01-01",
+    "max_points": 327
+  },
+  "6cfca25388e4": {
+    "url": "https://www.brendangregg.com/blog//2026-12-29/performance-prompts.html",
+    "status": "published",
+    "date": "2027-01-01",
+    "max_points": 290
+  },
+  "9ed72d072b97": {
+    "url": "https://github.com/cayden970207/nb3-pixel-craft",
+    "status": "published",
+    "date": "2027-01-01",
+    "max_points": 2303
+  },
+  "1c49c8b3fb0e": {
+    "url": "https://magazine.sebastianraschka.com/p/the-state-of-llms-2026",
+    "status": "published",
+    "date": "2027-01-01",
+    "max_points": 0
+  },
+  "d59d8da9730c": {
+    "url": "https://mooth.ai/blog/chatgpt-desktop-privacy-switch-bypass",
+    "status": "published",
+    "date": "2027-01-01",
+    "max_points": 1242
+  },
+  "cf51ae6c2b08": {
+    "url": "https://awfulaitools.com/blog",
+    "status": "published",
+    "date": "2027-01-01",
+    "max_points": 420
+  },
+  "727d1534aa3c": {
+    "url": "https://news.ycombinator.com/item?id=51119725",
+    "status": "published",
+    "date": "2027-01-01",
+    "max_points": 55
+  },
+  "dc9d5ebe50a0": {
+    "url": "https://www.lesswrong.com/posts/AwcyR5TEF4xHRZRNa/dec-20-23-2026-business-as-usual",
+    "status": "published",
+    "date": "2027-01-01",
+    "max_points": 0
+  },
+  "c35b107a1ee4": {
+    "url": "https://latent.space/p/ainews-alibaba-ships-the-3-image-model-and-the-1-tts-model-qwen-image-3-5-and-qwen-audio-4-but-no-lo/",
+    "status": "published",
+    "date": "2027-01-01",
+    "max_points": 0
+  },
+  "352237b72561": {
+    "url": "https://news.ycombinator.com/item?id=51139671",
+    "status": "published",
+    "date": "2027-01-01",
+    "max_points": 52
+  },
+  "1f5133343d7f": {
+    "url": "https://news.ycombinator.com/item?id=51130664",
+    "status": "published",
+    "date": "2027-01-01",
+    "max_points": 68
+  },
+  "c218a3a3cf0e": {
+    "url": "https://github.com/hejingzhouai/geminidock",
+    "status": "published",
+    "date": "2027-01-01",
+    "max_points": 1507
+  },
+  "d74353315778": {
+    "url": "https://github.com/nexu-io/opentv",
+    "status": "published",
+    "date": "2027-01-01",
+    "max_points": 2984
+  },
+  "6c6b4e45485d": {
+    "url": "https://latent.space/p/how-ai-agents-are-transforming-healthcare-dhruv-parthasarathy-commure/",
+    "status": "published",
+    "date": "2027-01-01",
+    "max_points": 0
+  },
+  "7e71f33a6c57": {
+    "url": "https://github.com/context-dot-dev/blood-browser",
+    "status": "published",
+    "date": "2027-01-01",
+    "max_points": 5902
+  },
+  "bd9980bea664": {
+    "url": "https://huggingface.co/blog/agentic-resource-discovery",
+    "status": "published",
+    "date": "2027-01-01",
+    "max_points": 0
+  },
+  "1f14efbccf8d": {
+    "url": "https://github.com/nassim-arifette/mobile-runner",
+    "status": "published",
+    "date": "2027-01-01",
+    "max_points": 1345
+  },
+  "c9117f23c04f": {
+    "url": "https://www.theverge.com/ai-artificial-intelligence/1061986/claude-is-refusing-to-do-a-ton-of-math-now",
+    "status": "published",
+    "date": "2027-01-01",
+    "max_points": 95
+  },
+  "dc54a4d66734": {
+    "url": "https://latent.space/p/ainews-gemini-4-breach/",
+    "status": "published",
+    "date": "2027-01-01",
+    "max_points": 0
+  },
+  "a9bb8718d103": {
+    "url": "https://spacexsi.com/news/grok-5",
+    "status": "published",
+    "date": "2027-01-01",
+    "max_points": 507
+  },
+  "23a02bb2f5d3": {
+    "url": "https://github.com/TiElixir/blender-anything",
+    "status": "published",
+    "date": "2027-01-01",
+    "max_points": 2899
+  },
+  "5a807de4817a": {
+    "url": "https://wwws.nightwatchcybersecurity.com/2026/12/31/good-enough-local-inference-on-mac/",
+    "status": "published",
+    "date": "2027-01-01",
+    "max_points": 235
+  },
+  "11df0ce18fa4": {
+    "url": "https://github.com/thom-heinrich/piratecontextprotocol",
+    "status": "published",
+    "date": "2027-01-01",
+    "max_points": 2167
+  },
+  "5caebb96f7eb": {
+    "url": "https://chrs.wales/posts/rss-is-the-best-social-media-networkplatformprotocol,-heres-why.html",
+    "status": "published",
+    "date": "2027-01-01",
+    "max_points": 473
+  },
+  "b0bb0fa27319": {
+    "url": "https://fasterthanli.me/articles/where-to-find-me-2027",
+    "status": "published",
+    "date": "2027-01-01",
+    "max_points": 16
+  },
+  "55be1bd04d8e": {
+    "url": "https://ghuntley.com/quine/",
+    "status": "published",
+    "date": "2027-01-01",
+    "max_points": 0
+  },
+  "8e5d8bd25022": {
+    "url": "https://247wallst.com/investing/2026/12/30/openai-lost-more-money-in-3-months-than-anthropic-has-in-its-entire-history-and-it-still-wants-to-go-public/",
+    "status": "published",
+    "date": "2027-01-01",
+    "max_points": 246
+  },
+  "df776ae752ff": {
+    "url": "https://reclaimthenet.org/california-outlaws-ai-tools-without-image-tagging",
+    "status": "published",
+    "date": "2027-01-01",
+    "max_points": 184
+  },
+  "06361099a8d4": {
+    "url": "https://every.to/podcast/the-ai-predictions-dan-shipper-got-wrong-and-right-in-2026",
+    "status": "published",
+    "date": "2027-01-01",
+    "max_points": 0
+  },
+  "2fe1c2037933": {
+    "url": "https://newsletter.pragmaticengineer.com/p/creating-your-own-luck-in-the-tech",
+    "status": "published",
+    "date": "2027-01-01",
+    "max_points": 0
+  },
+  "01931fc7f7eb": {
+    "url": "https://www.natesilver.net/p/nobody-asked-for-this-ai-future",
+    "status": "published",
+    "date": "2027-01-01",
+    "max_points": 200
+  },
+  "f9284236f6f7": {
+    "url": "https://www.astralcodexten.com/p/vox-populi-68-vox-dei",
+    "status": "published",
+    "date": "2027-01-01",
+    "max_points": 0
+  },
+  "d937275b5dd0": {
+    "url": "https://kk.org/thetechnium/ridiculous-predictions/",
+    "status": "published",
+    "date": "2027-01-01",
+    "max_points": 0
+  },
+  "8d9bff71c4e7": {
+    "url": "https://leejo.github.io/2026/12/31/liability/",
+    "status": "published",
+    "date": "2027-01-01",
+    "max_points": 107
+  },
+  "37ed4be5160f": {
+    "url": "https://river.ai/river-1-base",
+    "status": "published",
+    "date": "2027-01-01",
+    "max_points": 428
+  },
+  "e0cd3d13f3a8": {
+    "url": "https://symbolic.software/blog/2026-12-30-whatsapp/",
+    "status": "published",
+    "date": "2027-01-01",
+    "max_points": 436
+  },
+  "b13d256f403e": {
+    "url": "https://github.com/rustyardorg/rustyard",
+    "status": "published",
+    "date": "2027-01-01",
+    "max_points": 2159
+  },
+  "b374323a084a": {
+    "url": "https://strict.ai/blog/peer-to-peer-mac-screen-sharing",
+    "status": "published",
+    "date": "2027-01-01",
+    "max_points": 75
+  },
+  "f5abf5aeb9a8": {
+    "url": "https://ladybird.org/posts/windows-alpha/",
+    "status": "rejected",
+    "date": "2027-01-01",
+    "max_points": 1264
+  },
+  "8479509107b0": {
+    "url": "https://www.jonathanlhuang.com/llms/",
+    "status": "rejected",
+    "date": "2027-01-01",
+    "max_points": 1121
+  },
+  "b3c26f3e2792": {
+    "url": "https://news.ycombinator.com/item?id=51131916",
+    "status": "rejected",
+    "date": "2027-01-01",
+    "max_points": 437
+  },
+  "93d807033d73": {
+    "url": "https://www.tamilguardian.com/content/sri-lankan-academy-continues-training-hundreds-spread-racist-ai-content-britain-despite",
+    "status": "rejected",
+    "date": "2027-01-01",
+    "max_points": 487
+  },
+  "a7c2b48e80ac": {
+    "url": "https://news.ycombinator.com/item?id=51130763",
+    "status": "rejected",
+    "date": "2027-01-01",
+    "max_points": 676
+  },
+  "c158a9dfb67d": {
+    "url": "https://chuck.is/usb-c/",
+    "status": "rejected",
+    "date": "2027-01-01",
+    "max_points": 507
+  },
+  "4235097d9679": {
+    "url": "https://www.adriankrebs.ch/blog/holiday-shutdowns/",
+    "status": "rejected",
+    "date": "2027-01-01",
+    "max_points": 390
+  },
+  "f9eb22f441ca": {
+    "url": "https://www.independent.co.uk/news/uk/home-news/vegetables-nutrition-carrots-soil-quality-decline-b3110058.html",
+    "status": "rejected",
+    "date": "2027-01-01",
+    "max_points": 470
+  },
+  "76418afc393b": {
+    "url": "https://www.lawcommentary.com/articles/ibm-visa-green-card-sponsorship-december-31-deadline",
+    "status": "rejected",
+    "date": "2027-01-01",
+    "max_points": 363
+  },
+  "0d589935afca": {
+    "url": "https://finance.yahoo.com/markets/article/us-enacts-first-law-regulating-prediction-market-bets-banning-contracts-tied-to-war-terrorism-203922227.html",
+    "status": "rejected",
+    "date": "2027-01-01",
+    "max_points": 392
+  },
+  "659df0e067f0": {
+    "url": "http://schwitzsplinters.blogspot.com/2026/05/chatgpt-is-not-your-friend-guest-post.html",
+    "status": "rejected",
+    "date": "2027-01-01",
+    "max_points": 263
+  },
+  "a6403cf26477": {
+    "url": "https://krebsonsecurity.com/2026/12/happy-17th-birthday-to-krebsonsecurity-com/",
+    "status": "rejected",
+    "date": "2027-01-01",
+    "max_points": 382
+  },
+  "304663f90218": {
+    "url": "https://blog.ofdisorder.de/blogs/006.html",
+    "status": "rejected",
+    "date": "2027-01-01",
+    "max_points": 252
+  },
+  "0c2cc2fca1b7": {
+    "url": "https://github.com/museaigen/awesome-muse-prompts",
+    "status": "rejected",
+    "date": "2027-01-01",
+    "max_points": 2569
+  },
+  "226330529e2c": {
+    "url": "https://f-droid.org/packages/org.chromium.chrome.fdroid/",
+    "status": "rejected",
+    "date": "2027-01-01",
+    "max_points": 258
+  },
+  "d0e10007eb22": {
+    "url": "https://www.tgk.dev/",
+    "status": "rejected",
+    "date": "2027-01-01",
+    "max_points": 212
+  },
+  "319cef8f6155": {
+    "url": "https://github.com/NarYuki/Droidmony",
+    "status": "rejected",
+    "date": "2027-01-01",
+    "max_points": 3249
+  },
+  "c5ae6dd96e0d": {
+    "url": "https://github.com/zhinea/tinydroid",
+    "status": "rejected",
+    "date": "2027-01-01",
+    "max_points": 4356
+  },
+  "a54f82e3ab28": {
+    "url": "https://github.com/11charts/11charts-app",
+    "status": "rejected",
+    "date": "2027-01-01",
+    "max_points": 1842
+  },
+  "28f059de92a4": {
+    "url": "https://arxiv.org/abs/2612.42643",
+    "status": "rejected",
+    "date": "2027-01-01",
+    "max_points": 216
+  },
+  "979ce0d65f88": {
+    "url": "https://github.com/LiteLoaderCC/LiteloaderCC",
+    "status": "rejected",
+    "date": "2027-01-01",
+    "max_points": 3535
+  },
+  "57a598dafedc": {
+    "url": "https://nickdrozd.github.io/2026/12/08/beeping-busy-beaver-record.html",
+    "status": "rejected",
+    "date": "2027-01-01",
+    "max_points": 198
+  },
+  "4d40ac8c1484": {
+    "url": "https://gleam.run/news/banning-zerover-and-verifying-semver/",
+    "status": "rejected",
+    "date": "2027-01-01",
+    "max_points": 100
+  },
+  "3b79a0bb0807": {
+    "url": "https://github.com/WindySha/WinDroid",
+    "status": "rejected",
+    "date": "2027-01-01",
+    "max_points": 1290
+  },
+  "cf6036f64911": {
+    "url": "https://0fps.net/2026/12/30/finding-code-execution-in-world-1-2-of-super-mario-bros/",
+    "status": "rejected",
+    "date": "2027-01-01",
+    "max_points": 122
+  },
+  "542cfd84c15b": {
+    "url": "https://media.ccc.de/v/40c3-3767-fingerprinting-the-terminally-online-lies-damned-lies-and-term-xterm-256color",
+    "status": "rejected",
+    "date": "2027-01-01",
+    "max_points": 205
+  },
+  "ce969faaa208": {
+    "url": "https://spectrum.ieee.org/moon-radio-spectrum",
+    "status": "rejected",
+    "date": "2027-01-01",
+    "max_points": 103
+  },
+  "4a918e375999": {
+    "url": "https://100r.co/site/permacomputing_101.html",
+    "status": "rejected",
+    "date": "2027-01-01",
+    "max_points": 32
+  },
+  "7b569d273e12": {
+    "url": "https://alexalejandre.com/interviews/doug-moen/",
+    "status": "rejected",
+    "date": "2027-01-01",
+    "max_points": 20
+  },
+  "68e079f44470": {
+    "url": "https://bernsteinbear.com/blog/tiny-proof/",
+    "status": "rejected",
+    "date": "2027-01-01",
+    "max_points": 22
+  },
+  "f1a701c72a8c": {
+    "url": "https://twitter.com/mustafasuleyman/status/2137942334503370810",
+    "status": "rejected",
+    "date": "2027-01-01",
+    "max_points": 66
+  },
+  "e692c38a82ba": {
+    "url": "https://priyavr.at/blog/vlc-santa-hat/",
+    "status": "rejected",
+    "date": "2027-01-01",
+    "max_points": 15
+  },
+  "a83a3367e790": {
+    "url": "https://hugovk.dev/blog/2026/upgrading-ssh-keys/",
+    "status": "rejected",
+    "date": "2027-01-01",
+    "max_points": 40
+  },
+  "d6b32fb343d2": {
+    "url": "https://hugodaniel.com/posts/drawing-2d-sdfs-as-if-they-were-vector-shapes/",
+    "status": "rejected",
+    "date": "2027-01-01",
+    "max_points": 14
+  },
+  "26fa0aa0cf74": {
+    "url": "https://just-use-rsa-4096-and-stop-caring.com/",
+    "status": "rejected",
+    "date": "2027-01-01",
+    "max_points": 16
+  },
+  "5fdb09bb5bf0": {
+    "url": "https://www.construction-physics.com/p/the-federal-government-should-do",
+    "status": "rejected",
+    "date": "2027-01-01",
+    "max_points": 0
+  },
+  "c66c256b9743": {
+    "url": "https://latent.space/p/2026-recap/",
+    "status": "rejected",
+    "date": "2027-01-01",
+    "max_points": 0
+  },
+  "d979f6728c66": {
+    "url": "https://www.astralcodexten.com/p/open-thread-466",
+    "status": "rejected",
+    "date": "2027-01-01",
+    "max_points": 0
+  },
+  "921c64f33867": {
+    "url": "https://natesnewsletter.substack.com/p/ai-agent-orchestration",
+    "status": "rejected",
+    "date": "2027-01-01",
+    "max_points": 0
+  },
+  "23d987bfa1ed": {
+    "url": "https://www.scotthyoung.com/blog/2026/12/29/my-best-essays-of-2026/",
+    "status": "rejected",
+    "date": "2027-01-01",
+    "max_points": 0
   }
 }
